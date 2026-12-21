@@ -7,6 +7,7 @@ dos vencedores e gera 3 versões Mormaii com roteiro no formato do motor de víd
 Também neste repositório:
 - [`docs/relatorio.md`](docs/relatorio.md): relatório do projeto (fontes de dados, score, limites, melhorias planejadas)
 - [`docs/maquina-de-criativos.md`](docs/maquina-de-criativos.md): os 8 tipos de criativo, regras da marca e motor de vídeo
+- [`docs/referencias.md`](docs/referencias.md): anúncios da Mormaii no ar, vídeos que mais renderam, pastas de criativos e concorrentes
 - [`site/`](site/): a bancada de teste usada no claude.ai
 
 ## 1. Instalar (Windows, no terminal do VS Code)

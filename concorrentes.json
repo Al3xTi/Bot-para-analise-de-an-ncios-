@@ -1,14 +1,82 @@
 [
   {
-    "nome": "Concorrente 1",
-    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&view_all_page_id=COLOQUE_O_ID_DA_PAGINA",
+    "nome": "Mormaii Jiu-Jitsu",
+    "propria": true,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=651767722104061",
     "google_advertiser_id": "",
-    "ml_itens": []
+    "ml_itens": [],
+    "nota": "Própria marca: monitorar os anúncios no ar e comparar com os concorrentes."
   },
   {
-    "nome": "Concorrente 2",
-    "meta_url": "",
+    "nome": "Voūk",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=110204315479760",
     "google_advertiser_id": "",
-    "ml_itens": ["MLB0000000000"]
+    "ml_itens": [],
+    "nota": "~140 anúncios ativos em 21/12/2026; maior volume do nicho."
+  },
+  {
+    "nome": "Suerte",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=167390673129957",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "~130 anúncios; vídeos longos de bastidor e fundador."
+  },
+  {
+    "nome": "Panzer Army",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=1570056859705796",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "~120 anúncios; rash personalizada, quase tudo vídeo."
+  },
+  {
+    "nome": "KVRA",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=340080946095442",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "~16 anúncios; concorrente mais direta em lifestyle."
+  },
+  {
+    "nome": "Venum Brasil",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&q=venum&search_type=keyword_unordered",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "Sem ID de página confirmado: busca pela palavra 'venum' (traz também outros anunciantes). ~61 anúncios da página Venum BR."
+  },
+  {
+    "nome": "Kingz Brasil",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=513203181875490",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "0 anúncios em 21/12/2026."
+  },
+  {
+    "nome": "Koral",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=109659695824799",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "0 anúncios em 21/12/2026."
+  },
+  {
+    "nome": "Atama",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=119735941412902",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "0 anúncios em 21/12/2026."
+  },
+  {
+    "nome": "Vulkan",
+    "propria": false,
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&search_type=page&view_all_page_id=485214204865278",
+    "google_advertiser_id": "",
+    "ml_itens": [],
+    "nota": "0 anúncios em 21/12/2026."
   }
 ]

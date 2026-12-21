@@ -14,7 +14,10 @@ REGRAS_MARCA = """Regras da marca Mormaii Jiu-Jitsu:
 - Vídeo 9:16 de 10 a 18 s: gancho forte em 0-2 s, 1 ideia por cena, uma prova, card final de 2-4 s com oferta e CTA.
 - Texto na tela de até 5 palavras por cena; funciona sem som.
 - Cenas disponíveis no catálogo: surf, treino, atleta, modelo, close do tecido, fábrica, produto 3D, infantil, UGC, card final.
-- Nunca invente números, prêmios ou depoimentos de pessoas reais. Em UGC use [nome]."""
+- Nunca invente números, prêmios ou depoimentos de pessoas reais. Em UGC use [nome].
+- O que mais rendeu na Mormaii (dez/2026): faixa preta falando para a câmera ("Tô aqui testando o kimono Surf Pro"),
+  ficha falada (tecido 420 g, calça ripstop, gola trançada, modelagem certa, dentro das regras da federação) e oferta no fim.
+- Território da marca: o jiu-jitsu que vem do mar (surf, natureza, Garopaba, desde 1979). Nenhum concorrente usa isso."""
 
 
 def _cliente():
