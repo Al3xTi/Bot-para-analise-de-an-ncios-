@@ -1,0 +1,14 @@
+[
+  {
+    "nome": "Concorrente 1",
+    "meta_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&view_all_page_id=COLOQUE_O_ID_DA_PAGINA",
+    "google_advertiser_id": "",
+    "ml_itens": []
+  },
+  {
+    "nome": "Concorrente 2",
+    "meta_url": "",
+    "google_advertiser_id": "",
+    "ml_itens": ["MLB0000000000"]
+  }
+]

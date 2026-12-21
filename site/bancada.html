@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancada de teste do bot de anúncios</title>
+<meta name="claude:search" content="Site para testar um bot que analisa anúncios de concorrentes de kimonos de jiu-jitsu. A pessoa cadastra anúncios à mão, por print ou por busca na web com IA, registra os sinais a cada dia, vê o ranking por score e rendimento estimado, pede a análise da IA e gera 3 versões de anúncio para a marca. Painel em azul-marinho e turquesa, parecido com ferramentas de espionagem de anúncios.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f5,#06131c);--card:light-dark(#fff,#0c2130);--ink:light-dark(#071824,#e8f1f4);--mute:light-dark(#4c6170,#93a9b6);--line:light-dark(#d5e0e5,#1b3445);--navy:#071824;--teal:#2fe0cc;--teal-ink:#06302b;--hot:light-dark(#c2410c,#ff9a6b);--err:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Impact,sans-serif;font-style:italic;font-weight:800;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(12px,3vw,28px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+textarea{resize:vertical;min-height:80px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;font-weight:600;min-height:44px}
+.pri{background:var(--teal);color:var(--teal-ink);border-color:var(--teal)}
+.btn:disabled{opacity:.6;cursor:progress}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.err{color:var(--err)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:26px 0 22px}
+header h1{font-size:clamp(34px,5vw,48px)}
+header h1 b{color:var(--teal)}
+header p{margin:8px 0 0;color:#a9bfcb;max-width:70ch}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.steps span{border:1px solid #23465a;border-radius:99px;padding:4px 12px;font-size:13px;color:#cfe3ea}
+.steps b{color:var(--teal);margin-right:4px}
+#dbst{font-size:13px;color:#a9bfcb;margin-top:12px}
+</style>
+<header>
+ <div class="wrap">
+  <h1>Bancada de teste do <b>bot de anúncios</b></h1>
+  <p>Cadastre anúncios de concorrentes, registre os sinais a cada dia e veja o bot ranquear, analisar e transformar os vencedores em anúncios da Mormaii.</p>
+  <div class="steps"><span><b>1</b>Coletar</span><span><b>2</b>Registrar sinais</span><span><b>3</b>Ranquear</span><span><b>4</b>Analisar com IA</span><span><b>5</b>Gerar versões</span></div>
+  <div id="dbst">Conectando ao banco de dados…</div>
+ </div>
+</header>
+
+<style>
+.col{margin:22px auto}
+.col h2{font-size:28px;margin-bottom:4px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:7px 14px;min-height:40px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:var(--teal);color:var(--teal-ink)}
+.pane[hidden]{display:none}
+.found{display:grid;gap:8px;margin-top:12px}
+.found .it{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.found .it small{color:var(--mute);display:block}
+.src{font-size:13px;margin-top:8px;color:var(--mute)}
+.src a{color:inherit}
+</style>
+<section class="wrap col">
+ <div class="card">
+  <h2>1. Coletar anúncios</h2>
+  <p class="hint" style="margin:0">No bot real, um coletor diário faz isto sozinho. Aqui você testa à mão, por print ou pedindo para a IA buscar na web.</p>
+  <div class="seg" role="group" aria-label="Forma de coleta">
+   <button aria-pressed="true" data-m="manual">Manual</button><button aria-pressed="false" data-m="print">Por print</button><button aria-pressed="false" data-m="web">Buscar na web</button>
+  </div>
+
+  <div class="pane" id="pn-print" hidden>
+   <label for="pfile">Print ou frame do anúncio</label>
+   <input type="file" id="pfile" accept="image/png,image/jpeg,image/webp">
+   <p class="hint" id="pst">A IA lê a imagem e preenche o formulário manual para você conferir.</p>
+  </div>
+
+  <div class="pane" id="pn-web" hidden>
+   <div class="g2" style="align-items:end">
+    <div><label for="busca">Concorrente ou nicho</label><input id="busca" placeholder="Ex.: kimono jiu-jitsu, marca de kimonos"></div>
+    <div><button class="btn pri" id="bgo" type="button">Buscar anúncios e ofertas</button></div>
+   </div>
+   <p class="hint" id="bst">A IA pesquisa na web ofertas e campanhas públicas. Ela não abre a Biblioteca de Anúncios, então trate como pista, não como coleta completa.</p>
+   <div class="found" id="bout"></div>
+  </div>
+
+  <form id="fm" class="pane" style="margin-top:6px">
+   <div class="g3">
+    <div><label for="f-emp">Empresa</label><input id="f-emp" required></div>
+    <div><label for="f-plat">Plataforma</label><select id="f-plat"><option>Meta</option><option>Google</option><option>TikTok</option><option>Mercado Livre</option></select></div>
+    <div><label for="f-ini">No ar desde</label><input id="f-ini" type="date"></div>
+   </div>
+   <label for="f-desc">O que o anúncio mostra e diz</label>
+   <textarea id="f-desc" required placeholder="Formato, cenas, texto principal, oferta, botão"></textarea>
+   <div class="g3">
+    <div><label for="f-var">Variações</label><input id="f-var" type="number" min="1" inputmode="numeric" value="1"></div>
+    <div><label for="f-plats">Plataformas onde aparece</label><input id="f-plats" type="number" min="1" inputmode="numeric" value="1"></div>
+    <div><label for="f-link">Link de destino</label><input id="f-link" type="url" placeholder="https://"></div>
+   </div>
+   <div class="g3">
+    <div><label for="f-preco">Preço do produto (R$)</label><input id="f-preco" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div><label for="f-vend">Vendidos hoje (Mercado Livre)</label><input id="f-vend" type="number" min="0" inputmode="numeric"></div>
+    <div style="align-self:end"><button class="btn pri" style="width:100%" type="submit" id="fsave">Adicionar ao bot</button></div>
+   </div>
+   <p class="hint" id="fst"></p>
+  </form>
+ </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:start;margin-bottom:40px}
+@media(max-width:920px){.two{grid-template-columns:minmax(0,1fr)}}
+.rk{display:grid;gap:8px;margin-top:12px}
+.row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.row[aria-current=true]{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal) inset}
+.sc{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:34px;line-height:1;text-align:center}
+.sc.top{color:var(--hot)}
+.row .t{font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .m{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--teal) 22%,transparent);margin-left:4px}
+.tag.ex{background:var(--bg);border:1px solid var(--line)}
+</style>
+<div class="wrap two">
+ <section>
+  <h2 class="cond" style="font-size:28px">2. Ranking</h2>
+  <p class="hint" style="margin:0">Score de 0 a 100: mais de 30 dias no ar +40 (14 a 30: +20) · 3 ou mais variações +25 (2: +10) · ainda ativo +15 · mais de uma plataforma +20.</p>
+  <div class="rk" id="rk"></div>
+ </section>
+
+<style>
+.det{position:sticky;top:12px}
+@media(max-width:920px){.det{position:static}}
+.dh{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.big{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:64px;line-height:.85;color:var(--hot)}
+.pts{display:grid;gap:5px;margin:14px 0}
+.pt{display:grid;grid-template-columns:11em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px}
+.pt .b{height:9px;background:var(--line);border-radius:5px;overflow:hidden}
+.pt .b i{display:block;height:100%;background:var(--teal)}
+.det h3{font-size:22px;margin:18px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12.5px;color:var(--mute);font-weight:600}
+.ren{background:color-mix(in srgb,var(--teal) 14%,transparent);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
+dl.fi{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+dl.fi dt{color:var(--mute);font-weight:600}
+dl.fi dd{margin:0}
+.vs{display:grid;gap:12px;margin-top:10px}
+.v{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px}
+@media(max-width:480px){.v{grid-template-columns:minmax(0,1fr)}}
+.mini{aspect-ratio:9/16;background:var(--navy);color:#fff;border-radius:8px;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;font:italic 800 15px/0.95 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.mini .t2{color:var(--teal)}
+.mini small{font:600 9px Inter,sans-serif;background:var(--teal);color:var(--teal-ink);border-radius:3px;padding:3px 5px;margin-top:6px;width:max-content;text-transform:none}
+.v ol{margin:6px 0;padding-left:18px;font-size:13.5px}
+.v p{margin:2px 0;font-size:13.5px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+</style>
+ <aside class="det card" id="det" aria-live="polite"><p class="hint">Selecione um anúncio do ranking.</p></aside>
+</div>
+
+<section class="wrap" style="margin-bottom:40px">
+ <details class="card">
+  <summary style="cursor:pointer;font-weight:600;min-height:28px">Produto Mormaii usado na geração</summary>
+  <div class="g2">
+   <div><label for="m-prod">Produto</label><input id="m-prod" value="Kimono Surf Pro (azul, branco e preto)"></div>
+   <div><label for="m-of">Oferta vigente</label><input id="m-of" value="10x sem juros · 10% off no Pix · frete grátis"></div>
+  </div>
+  <label for="m-det">Detalhes e provas</label>
+  <textarea id="m-det">Trançado 420 g/m², 100% algodão, gola em EVA revestida, calça ripstop de secagem rápida, bordado nos dois ombros, reforços nos pontos de tensão, feito no Brasil.</textarea>
+  <p class="hint">Confirme o produto e a oferta antes de usar as versões de verdade.</p>
+ </details>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const dias = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
+const brl = n => Number(n).toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0});
+const fdata = s => s ? s.slice(8,10) + '/' + s.slice(5,7) : '';
+const TIPOS = ['Lifestyle "Mar e tatame"','Oferta sazonal','Raio X do produto','Escolha a cor','Origem e fábrica','Narrativa de atleta','UGC / depoimento','Motion simples'];
+let db = null, sample = null, lim = {}, ADS = [], FOTOS = [], sel = null, busy = false;
+const local = { ads: [], fotos: [] };
+
+/* ---------- dados ---------- */
+const fotosDe = id => FOTOS.filter(f => f.ad === id).sort((x,y) => x.data < y.data ? -1 : 1);
+function diasNoAr(a){ if (!a.inicio) return 0; return dias(a.inicio, a.ativo === false && a.fim ? a.fim : hoje()); }
+function partes(a){
+  const d = diasNoAr(a), v = +a.variacoes || 0, p = +a.plataformas || 0;
+  return [
+    ['Dias no ar (' + d + ')', d > 30 ? 40 : d >= 14 ? 20 : 0, 40],
+    ['Variações (' + v + ')', v >= 3 ? 25 : v === 2 ? 10 : 0, 25],
+    ['Mais de 1 plataforma', p > 1 ? 20 : 0, 20],
+    ['Ainda ativo', a.ativo === false ? 0 : 15, 15]
+  ];
+}
+const score = a => partes(a).reduce((s, x) => s + x[1], 0);
+function rendimento(a){
+  const fs = fotosDe(a.id).filter(f => f.vendidos !== '' && f.vendidos != null);
+  if (fs.length < 2 || !a.preco) return null;
+  const dv = fs.at(-1).vendidos - fs[0].vendidos, n = dias(fs[0].data, fs.at(-1).data);
+  if (dv <= 0 || !n) return { dv, n, rec: 0 };
+  return { dv, n, rec: dv * a.preco };
+}
+
+async function salvarAd(data){
+  if (db) { const r = await db.collection('anuncios').add(data); return r.id; }
+  const id = 'l' + Date.now(); local.ads.push({ ...data, id }); ADS = local.ads.slice(); render(); return id;
+}
+async function atualizarAd(id, data){
+  if (db) return db.doc('anuncios/' + id).update(data);
+  const a = local.ads.find(x => x.id === id); Object.assign(a, data); ADS = local.ads.slice(); render();
+}
+async function salvarFoto(id, f){
+  const doc = { ad: id, data: hoje(), ...f };
+  if (db) return db.doc('fotos/' + id + '_' + doc.data).set(doc);
+  local.fotos = local.fotos.filter(x => !(x.ad === id && x.data === doc.data)); local.fotos.push(doc); FOTOS = local.fotos.slice(); render();
+}
+async function apagarAd(id){
+  if (db) { await db.doc('anuncios/' + id).delete(); for (const f of fotosDe(id)) await db.doc('fotos/' + id + '_' + f.data).delete(); return; }
+  local.ads = local.ads.filter(x => x.id !== id); ADS = local.ads.slice(); sel = null; render();
+}
+
+/* ---------- coleta ---------- */
+document.querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return; modo(b.dataset.m);
+});
+function modo(m){
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m));
+  $('pn-print').hidden = m !== 'print'; $('pn-web').hidden = m !== 'web'; $('fm').hidden = m !== 'manual';
+}
+function preencher(o){
+  if (o.empresa) $('f-emp').value = o.empresa;
+  if (o.plataforma && ['Meta','Google','TikTok','Mercado Livre'].includes(o.plataforma)) $('f-plat').value = o.plataforma;
+  const d = [o.descricao, o.oferta ? 'Oferta: ' + o.oferta : '', o.cta ? 'Botão: ' + o.cta : ''].filter(Boolean).join(' ');
+  if (d) $('f-desc').value = d;
+  if (o.url && /^https:\/\//.test(o.url)) $('f-link').value = o.url;
+  if (o.preco) $('f-preco').value = o.preco;
+  modo('manual'); $('fst').className = 'hint'; $('fst').textContent = 'Preenchido pela IA. Confira, complete a data e as variações e clique em Adicionar ao bot.';
+  $('f-emp').focus();
+}
+$('fm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const st = $('fst');
+  if (!$('f-emp').value.trim() || !$('f-desc').value.trim()) { st.className = 'hint err'; st.textContent = 'Preencha a empresa e a descrição do anúncio.'; return; }
+  const v = $('f-vend').value;
+  const ad = { empresa: $('f-emp').value.trim(), plataforma: $('f-plat').value, descricao: $('f-desc').value.trim(), inicio: $('f-ini').value || hoje(),
+    variacoes: +$('f-var').value || 1, plataformas: +$('f-plats').value || 1, link: /^https:\/\//.test($('f-link').value) ? $('f-link').value : '',
+    preco: +$('f-preco').value || 0, ativo: true, criado: Date.now() };
+  $('fsave').disabled = true;
+  try {
+    const id = await salvarAd(ad);
+    await salvarFoto(id, { ativo: true, variacoes: ad.variacoes, vendidos: v === '' ? null : +v });
+    sel = id; st.className = 'hint'; st.textContent = 'Anúncio adicionado ao ranking.';
+    ['f-emp','f-desc','f-ini','f-link','f-preco','f-vend'].forEach(x => $(x).value = ''); $('f-var').value = 1; $('f-plats').value = 1;
+    render();
+  } catch { st.className = 'hint err'; st.textContent = 'Não deu para salvar. Tente de novo.'; }
+  finally { $('fsave').disabled = false; }
+});
+function parseJSON(t){ const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('json'); return JSON.parse(t.slice(a, b + 1)); }
+const msgErro = err => err?.code === 'not_granted' ? 'Permita o uso do Claude nesta página para usar a IA.' : err?.code === 'rate_limited' ? 'Limite de uso atingido. Espere um pouco e tente de novo.' : 'A IA não respondeu como esperado. Tente de novo.';
+const semIA = 'A IA só funciona com a página aberta no claude.ai, com sua conta.';
+
+async function shrink(file){
+  const img = await createImageBitmap(file), s = Math.min(1, 1000 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+}
+$('pfile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const st = $('pst');
+  if (!sample || !lim.images) { st.className = 'hint err'; st.textContent = sample ? 'A leitura de imagens não está disponível aqui.' : semIA; return; }
+  st.className = 'hint'; st.textContent = 'Lendo o print…';
+  try {
+    const r = await sample('Esta imagem é um anúncio de um concorrente de uma marca de kimonos de jiu-jitsu. Extraia os dados. Responda só JSON: {"empresa":"nome da marca anunciante ou vazio","plataforma":"Meta, Google, TikTok ou Mercado Livre","descricao":"formato, o que aparece e o texto principal, em 1 a 3 frases","oferta":"oferta ou vazio","cta":"texto do botão ou vazio","preco":número ou null}', { images: [await shrink(file)], cache: false });
+    preencher(parseJSON(r.text)); st.textContent = 'Pronto. Confira o formulário.';
+  } catch (err) { st.className = 'hint err'; st.textContent = msgErro(err); }
+});
+$('bgo').addEventListener('click', async () => {
+  const q = $('busca').value.trim(), st = $('bst'), out = $('bout');
+  if (!q) { st.className = 'hint err'; st.textContent = 'Digite um concorrente ou nicho primeiro.'; $('busca').focus(); return; }
+  if (!sample) { st.className = 'hint err'; st.textContent = semIA; return; }
+  if (busy) return; busy = true; $('bgo').disabled = true; st.className = 'hint'; st.textContent = 'Pesquisando na web…'; out.innerHTML = '';
+  try {
+    const opts = { modelTier: 'default', cache: false };
+    if (lim.webSearch) opts.webSearch = true;
+    const r = await sample(`Pesquise na web anúncios, campanhas e ofertas atuais no Brasil de: ${q}. Foco em kimonos de jiu-jitsu e marcas do setor. Liste até 6 anúncios ou ofertas concretas que encontrar (Meta, Google, TikTok ou Mercado Livre). Não invente: se não achar, devolva lista vazia. Responda só JSON: {"anuncios":[{"empresa":"","plataforma":"Meta|Google|TikTok|Mercado Livre","descricao":"o que o anúncio ou oferta mostra, 1 a 2 frases","oferta":"","preco":número ou null,"url":"https://..."}]}`, opts);
+    const j = parseJSON(r.text), L = Array.isArray(j.anuncios) ? j.anuncios.slice(0, 6) : [];
+    window.__found = L;
+    out.innerHTML = L.length ? L.map((a, i) => `<div class="it"><div><b>${esc(a.empresa || 'Sem nome')}</b> <span class="tag ex">${esc(a.plataforma || '?')}</span><small>${esc(a.descricao)}${a.oferta ? ' · ' + esc(a.oferta) : ''}</small></div><button class="btn" data-f="${i}">Conferir e adicionar</button></div>`).join('') : '<p class="hint">Nada concreto encontrado. Tente outro termo.</p>';
+    const fontes = (r.sources || []).filter(s => /^https?:\/\//.test(s.url)).slice(0, 6);
+    if (fontes.length) out.insertAdjacentHTML('beforeend', `<div class="src">Fontes: ${fontes.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join(' · ')}</div>`);
+    st.textContent = lim.webSearch ? 'Resultado da busca na web.' : 'Busca na web indisponível aqui: a IA respondeu de memória, sem fontes.';
+  } catch (err) { st.className = 'hint err'; st.textContent = msgErro(err); }
+  finally { busy = false; $('bgo').disabled = false; }
+});
+$('bout').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) preencher(window.__found[+b.dataset.f]); });
+
+/* ---------- ranking ---------- */
+function render(){
+  const L = ADS.map(a => ({ ...a, s: score(a) })).sort((x, y) => y.s - x.s);
+  $('rk').innerHTML = L.length ? L.map((a, i) => { const r = rendimento(a);
+    return `<button class="row" data-id="${esc(a.id)}" aria-current="${a.id === sel}"><div class="sc ${a.s >= 70 ? 'top' : ''}">${a.s}</div><div><div class="m">#${i+1} · ${esc(a.empresa)} · ${esc(a.plataforma)}${a.exemplo ? '<span class="tag ex">exemplo</span>' : ''}${a.ficha ? '<span class="tag">analisado</span>' : ''}</div><div class="t">${esc(a.descricao)}</div><div class="m">${diasNoAr(a)} dias no ar · ${+a.variacoes || 1} variações${a.ativo === false ? ' · pausado' : ''}${r && r.rec ? ' · receita estimada ' + brl(r.rec) : ''}</div></div></button>`; }).join('')
+    : '<p class="hint">Nenhum anúncio ainda. Adicione o primeiro na etapa 1.</p>';
+  detalhe();
+}
+$('rk').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; sel = b.dataset.id; render(); if (innerWidth < 920) $('det').scrollIntoView({ behavior: 'smooth' }); });
+
+/* ---------- detalhe ---------- */
+function detalhe(){
+  const a = ADS.find(x => x.id === sel), el = $('det');
+  if (!a) { el.innerHTML = '<p class="hint">Selecione um anúncio do ranking.</p>'; return; }
+  const s = score(a), r = rendimento(a), fs = fotosDe(a.id);
+  const f = a.ficha, V = Array.isArray(a.versoes) ? a.versoes : [];
+  el.innerHTML = `
+   <div class="dh"><span class="big">${s}</span><div><div class="hint" style="margin:0">${esc(a.empresa)} · ${esc(a.plataforma)}${a.exemplo ? ' · dados de exemplo' : ''}</div><div style="font-weight:600">${s >= 70 ? 'Vencedor provável' : s >= 40 ? 'Rendimento médio ou ainda em teste' : 'Provável teste que não deu certo'}</div></div></div>
+   <p style="margin:10px 0 0">${esc(a.descricao)}</p>
+   ${a.link ? `<p class="hint"><a href="${esc(a.link)}" target="_blank" rel="noopener" style="color:inherit">Abrir link de destino</a></p>` : ''}
+   <div class="pts">${partes(a).map(([n, v, m]) => `<div class="pt"><span>${esc(n)}</span><div class="b"><i style="width:${v / m * 100}%"></i></div><span>+${v}</span></div>`).join('')}</div>
+   <div class="ren">${r ? (r.rec ? `Vendas do produto subiram ${r.dv} unidades em ${r.n} dias. Receita estimada: <b>${brl(r.rec)}</b> (${brl(r.rec / r.n)} por dia).` : `As vendas não subiram nos ${r.n} dias registrados.`) : a.plataforma === 'Mercado Livre' || a.preco ? 'Registre os vendidos em pelo menos 2 dias diferentes (e o preço) para estimar a receita.' : 'Sem dado público de vendas: o ranking usa só o score de investimento.'}</div>
+
+   <h3>Registrar sinais de hoje</h3>
+   <div class="g3">
+    <div><label for="r-at">Ainda ativo?</label><select id="r-at"><option value="1">Sim</option><option value="0"${a.ativo === false ? ' selected' : ''}>Não</option></select></div>
+    <div><label for="r-var">Variações</label><input id="r-var" type="number" min="1" inputmode="numeric" value="${+a.variacoes || 1}"></div>
+    <div><label for="r-vend">Vendidos</label><input id="r-vend" type="number" min="0" inputmode="numeric" placeholder="se houver"></div>
+   </div>
+   <div class="acts"><button class="btn" id="rsave">Salvar registro de ${fdata(hoje())}</button><span class="hint" id="rst"></span></div>
+   ${fs.length ? `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Dia</th><th>Ativo</th><th>Variações</th><th>Vendidos</th></tr></thead><tbody>${fs.slice().reverse().map(x => `<tr><td>${fdata(x.data)}</td><td>${x.ativo === false ? 'não' : 'sim'}</td><td>${esc(x.variacoes)}</td><td>${x.vendidos == null ? '–' : esc(x.vendidos)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+
+   <h3>Análise da IA</h3>
+   ${f ? `<dl class="fi"><dt>Tipo</dt><dd>${esc(f.tipo)}. ${esc(TIPOS[f.tipo - 1] || '')}</dd><dt>Gancho</dt><dd>${esc(f.gancho)}</dd><dt>Estrutura</dt><dd>${esc(f.estrutura)}</dd><dt>Oferta</dt><dd>${esc(f.oferta)}</dd><dt>Prova</dt><dd>${esc(f.prova)}</dd><dt>Por que funciona</dt><dd>${esc(f.porque)}</dd></dl>` : '<p class="hint" style="margin:0">A IA lê o anúncio e tira a fórmula: gancho, estrutura, oferta e prova.</p>'}
+   <div class="acts"><button class="btn${f ? '' : ' pri'}" id="ana">${f ? 'Analisar de novo' : 'Analisar com IA'}</button><span class="hint" id="ast"></span></div>
+
+   <h3>Versões Mormaii</h3>
+   <p class="hint" style="margin:0">3 versões com a mesma fórmula, cada uma mudando uma coisa (gancho, oferta ou primeira cena). Só a estrutura é reaproveitada.</p>
+   <div class="acts"><button class="btn${f && !V.length ? ' pri' : ''}" id="gen">${V.length ? 'Gerar de novo' : 'Gerar 3 versões'}</button><span class="hint" id="gst"></span></div>
+   <div class="vs">${V.map((v, i) => `<div class="v"><div class="mini"><span>${esc((v.headline || [])[0])}</span><span class="t2">${esc((v.headline || [])[1])}</span><small>${esc(v.cta)}</small></div><div><div style="font-weight:600">${esc(v.rotulo)}</div><p class="hint" style="margin:0">${esc(v.muda)}</p><p><b>Gancho:</b> ${esc(v.gancho)}</p><ol>${(v.roteiro || []).map(c => `<li>${esc(c.t)} · ${esc(c.cena)}: ${esc(c.texto)}</li>`).join('')}</ol><p><b>Oferta:</b> ${esc(v.oferta)}</p><p><b>Legenda:</b> ${esc(v.legenda)}</p><div class="acts"><button class="btn" data-copy="${i}">Copiar briefing</button></div></div></div>`).join('')}</div>
+
+   <div class="acts" style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px"><button class="btn" id="del">Remover este anúncio</button><span class="hint" id="dst"></span></div>`;
+}
+$('det').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = ADS.find(x => x.id === sel); if (!a) return;
+  if (b.id === 'rsave') {
+    const at = $('r-at').value === '1', v = +$('r-var').value || 1, vd = $('r-vend').value;
+    b.disabled = true;
+    try {
+      await salvarFoto(a.id, { ativo: at, variacoes: v, vendidos: vd === '' ? null : +vd });
+      await atualizarAd(a.id, { ativo: at, variacoes: v, fim: at ? null : (a.fim || hoje()) });
+    } catch { $('rst').className = 'hint err'; $('rst').textContent = 'Não deu para salvar.'; b.disabled = false; }
+  }
+  if (b.id === 'ana') analisar(a, b);
+  if (b.id === 'gen') gerar(a, b);
+  if (b.dataset.copy !== undefined) copiar(b, a.versoes[+b.dataset.copy]);
+  if (b.id === 'del') {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Clique de novo para confirmar'; return; }
+    b.disabled = true; try { await apagarAd(a.id); sel = null; } catch { $('dst').textContent = 'Não deu para remover.'; b.disabled = false; }
+  }
+});
+async function analisar(a, b){
+  const st = $('ast'); if (!sample) { st.className = 'hint err'; st.textContent = semIA; return; }
+  b.disabled = true; st.className = 'hint'; st.textContent = 'Analisando…';
+  try {
+    const r = await sample(`Você analisa anúncios de concorrentes para a Mormaii Jiu-Jitsu (kimonos). Anúncio: empresa ${a.empresa}, plataforma ${a.plataforma}, ${diasNoAr(a)} dias no ar, ${a.variacoes} variações, em ${a.plataformas} plataformas. Descrição: ${a.descricao}
+Classifique num destes tipos: ${TIPOS.map((t, i) => (i + 1) + '. ' + t).join('; ')}.
+Extraia a fórmula de forma genérica, sem copiar frases da marca. Responda só JSON: {"tipo":1-8,"gancho":"como prende nos primeiros segundos","estrutura":"ordem das partes","oferta":"como a oferta aparece","prova":"que prova usa","porque":"1 frase: por que tende a funcionar"}`, { modelTier: 'default', cache: false });
+    const j = parseJSON(r.text);
+    const ficha = { tipo: Math.min(8, Math.max(1, parseInt(j.tipo) || 1)), gancho: String(j.gancho || ''), estrutura: String(j.estrutura || ''), oferta: String(j.oferta || ''), prova: String(j.prova || ''), porque: String(j.porque || '') };
+    await atualizarAd(a.id, { ficha });
+  } catch (err) { st.className = 'hint err'; st.textContent = msgErro(err); b.disabled = false; }
+}
+async function gerar(a, b){
+  const st = $('gst'); if (!sample) { st.className = 'hint err'; st.textContent = semIA; return; }
+  b.disabled = true; st.className = 'hint'; st.textContent = 'Criando as versões…';
+  const f = a.ficha;
+  try {
+    const r = await sample(`Você é o diretor de criação da Mormaii Jiu-Jitsu. Um anúncio de concorrente está rendendo bem (score ${score(a)}/100).
+Anúncio: ${a.descricao}
+${f ? `Fórmula: gancho ${f.gancho}; estrutura ${f.estrutura}; oferta ${f.oferta}; prova ${f.prova}.` : 'Extraia a fórmula (gancho, estrutura, oferta, prova) antes de criar.'}
+Crie exatamente 3 anúncios de vídeo 9:16 (10 a 18 s) da Mormaii com a MESMA fórmula e conteúdo 100% Mormaii: não copie frases, slogans, pessoas, imagens nem a marca do concorrente. Cada versão muda uma coisa só (A: gancho, B: oferta, C: primeira cena).
+Produto: ${$('m-prod').value}. Detalhes: ${$('m-det').value}. Oferta vigente: ${$('m-of').value}. Use só essas provas e essa oferta; não invente números nem depoimentos de pessoas reais (em UGC use [nome]).
+Regras da marca: headline em 2 linhas curtas paralelas (2 a 4 palavras cada); 1 ideia por cena; card final com oferta e CTA; texto na tela de até 5 palavras por cena. Cenas disponíveis no catálogo: surf, treino, atleta, modelo, close do tecido, fábrica, produto 3D, infantil, UGC, card final.
+Responda só JSON: {"versoes":[{"rotulo":"Versão A · ...","muda":"o que muda em relação às outras","gancho":"texto dos 0-2 s","headline":["LINHA 1","LINHA 2"],"roteiro":[{"t":"0-2s","cena":"categoria do catálogo","texto":"TEXTO NA TELA"}],"oferta":"","cta":"","legenda":"1 a 2 frases"}]}`, { modelTier: 'default', cache: false });
+    const j = parseJSON(r.text);
+    const versoes = (j.versoes || []).slice(0, 3).map(v => ({ rotulo: String(v.rotulo || ''), muda: String(v.muda || ''), gancho: String(v.gancho || ''), headline: Array.isArray(v.headline) ? v.headline.slice(0, 2).map(String) : ['', ''], roteiro: Array.isArray(v.roteiro) ? v.roteiro.slice(0, 7).map(c => ({ t: String(c.t || ''), cena: String(c.cena || ''), texto: String(c.texto || '') })) : [], oferta: String(v.oferta || ''), cta: String(v.cta || ''), legenda: String(v.legenda || '') }));
+    if (!versoes.length) throw new Error('vazio');
+    await atualizarAd(a.id, { versoes });
+  } catch (err) { st.className = 'hint err'; st.textContent = msgErro(err); b.disabled = false; }
+}
+async function copiar(b, v){
+  const t = [v.rotulo, 'Muda: ' + v.muda, 'Gancho: ' + v.gancho, 'Headline: ' + v.headline.join(' / '), 'Roteiro:', ...v.roteiro.map(c => `  ${c.t} | ${c.cena} | ${c.texto}`), 'Oferta: ' + v.oferta, 'CTA: ' + v.cta, 'Legenda: ' + v.legenda].join('\n');
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } catch { b.textContent = 'Não foi possível copiar'; }
+  setTimeout(() => b.textContent = 'Copiar briefing', 1800);
+}
+
+addEventListener('claude:export', e => e.detail.setRows('#rk', ADS.map(a => ({ Score: score(a), Empresa: a.empresa, Plataforma: a.plataforma, Anúncio: a.descricao, 'Dias no ar': diasNoAr(a), Variações: a.variacoes, Ativo: a.ativo === false ? 'não' : 'sim' }))));
+
+render();
+window.claude?.use?.('sample').then(async s => { sample = s; if (s) lim = await s.limits().catch(() => ({})); });
+window.claude?.use?.('db').then(d => {
+  db = d;
+  if (!d) { $('dbst').textContent = 'Sem banco de dados nesta visualização: o que você adicionar fica só nesta aba. Abra no claude.ai para salvar.'; return; }
+  $('dbst').textContent = 'Carregando anúncios salvos…';
+  const to = setTimeout(() => { $('dbst').textContent = 'O banco está demorando para responder…'; }, 10000);
+  d.collection('anuncios').onSnapshot(snap => {
+    clearTimeout(to); ADS = snap.docs.map(x => ({ ...x.data(), id: x.id }));
+    $('dbst').textContent = `${ADS.length} anúncios no banco. Tudo o que você registrar fica salvo.`;
+    if (!sel && ADS.length) sel = ADS.map(a => ({ id: a.id, s: score(a) })).sort((x, y) => y.s - x.s)[0].id;
+    render();
+  }, () => { clearTimeout(to); $('dbst').textContent = 'Não deu para carregar o banco de dados.'; });
+  d.collection('fotos').onSnapshot(snap => { FOTOS = snap.docs.map(x => x.data()); render(); }, () => {});
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#fm input,#fm textarea,#fm select,#busca,#m-prod,#m-of,#m-det').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
