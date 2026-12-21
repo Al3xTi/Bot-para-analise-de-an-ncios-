@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Produto Mormaii · Bot de anúncios{% endblock %}
+{% block conteudo %}
+<section class="card estreito">
+ <h1>Produto Mormaii</h1>
+ <p class="mute">A IA usa só estes dados ao criar as versões. Confirme o produto e a oferta vigente antes de usar as versões de verdade.</p>
+ <form method="post">
+  <label>Produto<input name="produto" value="{{ p.produto }}"></label>
+  <label>Detalhes e provas<textarea name="detalhes" rows="4">{{ p.detalhes }}</textarea></label>
+  <label>Oferta vigente<input name="oferta" value="{{ p.oferta }}"></label>
+  <button type="submit" class="pri">Salvar</button>
+ </form>
+</section>
+{% endblock %}

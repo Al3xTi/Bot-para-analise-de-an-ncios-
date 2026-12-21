@@ -1,12 +1,89 @@
 {
   "version": "0.2.0",
   "configurations": [
-    { "name": "1. Carregar exemplo", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["exemplo"], "console": "integratedTerminal" },
-    { "name": "2. Ranking", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["ranking"], "console": "integratedTerminal" },
-    { "name": "3. Analisar vencedores (IA)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["analisar", "--top", "3"], "console": "integratedTerminal" },
-    { "name": "4. Gerar versões do melhor (IA)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["gerar", "--top", "1"], "console": "integratedTerminal" },
-    { "name": "5. Relatório", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["relatorio"], "console": "integratedTerminal" },
-    { "name": "Coletar concorrentes (debug)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["coletar", "--debug", "--limite", "10"], "console": "integratedTerminal" },
-    { "name": "Rotina diária completa", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/main.py", "args": ["diario"], "console": "integratedTerminal" }
+    {
+      "name": "Site local (http://127.0.0.1:5000)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "1. Carregar exemplo",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "exemplo"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "2. Ranking",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "ranking"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "3. Analisar vencedores (IA)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "analisar",
+        "--top",
+        "3"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "4. Gerar versões do melhor (IA)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "gerar",
+        "--top",
+        "1"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "5. Relatório",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "relatorio"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Coletar concorrentes (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "coletar",
+        "--debug",
+        "--limite",
+        "10"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Rotina diária completa",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "diario"
+      ],
+      "console": "integratedTerminal"
+    }
   ]
 }

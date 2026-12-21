@@ -41,6 +41,28 @@ def _perguntar(prompt: str, max_tokens: int = 2000) -> dict:
     return json.loads(texto[a:b + 1])
 
 
+def ler_print(imagem: bytes, tipo_midia: str = "image/jpeg") -> dict:
+    """Lê o print de um anúncio e devolve os campos para cadastro."""
+    import base64
+    cliente = _cliente()
+    resp = cliente.messages.create(
+        model=os.getenv("MODELO", "claude-sonnet-5-5"),
+        max_tokens=800,
+        messages=[{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": tipo_midia,
+                                         "data": base64.b64encode(imagem).decode()}},
+            {"type": "text", "text": 'Esta imagem é um anúncio de um concorrente de uma marca de kimonos de jiu-jitsu. '
+             'Responda só JSON: {"empresa": "marca anunciante ou vazio", "plataforma": "Meta, Google, TikTok ou Mercado Livre", '
+             '"descricao": "formato, o que aparece, texto principal, oferta e botão, em 1 a 3 frases", "preco": número ou null}'},
+        ]}],
+    )
+    texto = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+    a, b = texto.find("{"), texto.rfind("}")
+    if a < 0 or b < a:
+        raise ValueError("A IA não devolveu JSON.")
+    return json.loads(texto[a:b + 1])
+
+
 def analisar(ad: dict) -> dict:
     lista = "; ".join(f"{i + 1}. {t}" for i, t in enumerate(TIPOS))
     prompt = f"""Você analisa anúncios de concorrentes para a Mormaii Jiu-Jitsu (kimonos).

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Bot de anúncios{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<header>
+ <div class="wrap hrow">
+  <a class="logo" href="{{ url_for('inicio') }}">Bot de <b>anúncios</b></a>
+  <nav>
+   <a href="{{ url_for('inicio') }}">Ranking</a>
+   <a href="{{ url_for('ver_relatorio') }}">Relatório</a>
+   <a href="{{ url_for('produto') }}">Produto Mormaii</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ {% with msgs = get_flashed_messages(with_categories=true) %}
+  {% for cat, m in msgs %}<p class="flash {{ cat }}">{{ m }}</p>{% endfor %}
+ {% endwith %}
+ {% block conteudo %}{% endblock %}
+</main>
+<script>
+document.querySelectorAll('form[data-espera]').forEach(f => f.addEventListener('submit', () => {
+  const b = f.querySelector('button[type=submit]');
+  if (b) { b.disabled = true; b.textContent = f.dataset.espera; }
+}));
+document.querySelectorAll('form[data-confirma]').forEach(f => f.addEventListener('submit', e => {
+  const b = f.querySelector('button[type=submit]');
+  if (b.dataset.ok !== '1') { e.preventDefault(); b.dataset.ok = '1'; b.textContent = f.dataset.confirma; }
+}));
+</script>
+</body>
+</html>

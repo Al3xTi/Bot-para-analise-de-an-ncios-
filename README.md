@@ -33,6 +33,24 @@ python main.py relatorio
 O relatório sai em `saida/relatorio_AAAA-MM-DD.md` (abra no VS Code com Ctrl+Shift+V para ver formatado).
 No VS Code, a aba "Executar e depurar" (Ctrl+Shift+D) já tem cada passo pronto para clicar.
 
+## Site local para testar
+
+```
+python app.py
+```
+
+O navegador abre em http://127.0.0.1:5000 (no Windows, também dá para clicar duas vezes em `abrir_site.bat`,
+ou escolher "Site local" na aba "Executar e depurar" do VS Code). No site você:
+
+- vê o ranking com filtro por plataforma e a receita estimada;
+- carrega os anúncios de exemplo, coleta os concorrentes ou adiciona um anúncio à mão ou por print (a IA preenche);
+- abre um anúncio para ver o score por sinal, registrar os sinais do dia e o histórico;
+- pede a análise da IA e as 3 versões Mormaii (os roteiros JSON vão para `saida/`);
+- gera o relatório e edita o produto e a oferta usados na geração.
+
+O site usa o mesmo banco dos comandos abaixo: o que você fizer num aparece no outro.
+Para parar o site, aperte Ctrl+C no terminal.
+
 ## 3. Testar a IA
 
 ```
@@ -100,6 +118,7 @@ Os pesos ficam em `bot/score.py`. Calibre comparando com as campanhas da Mormaii
 
 ```
 main.py                 comandos
+app.py                  site local (Flask), com templates/ e static/
 bot/db.py               banco SQLite em dados/bot.db
 bot/score.py            score e receita estimada
 bot/ia.py               análise e geração com a API do Claude

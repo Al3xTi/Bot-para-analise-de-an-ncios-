@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block titulo %}{{ a.empresa }} · Bot de anúncios{% endblock %}
+{% block conteudo %}
+<p><a href="{{ url_for('inicio') }}">← Ranking</a></p>
+<div class="det">
+ <section>
+  <div class="dh">
+   <span class="big">{{ s }}</span>
+   <div><div class="mute">{{ a.empresa }} · {{ a.plataforma }} · {{ a.id }}{% if a.exemplo %} · dados de exemplo{% endif %}</div>
+   <b>{{ nivel|capitalize }}</b></div>
+  </div>
+  <p>{{ a.descricao }}</p>
+  {% if a.link %}<p><a href="{{ a.link }}" target="_blank" rel="noopener">Abrir link de destino</a></p>{% endif %}
+
+  <div class="pts">
+  {% for nome, ganho, maximo in partes %}
+   <div class="pt"><span>{{ nome }}</span><div class="b"><i style="width:{{ (ganho / maximo * 100)|round }}%"></i></div><span>+{{ ganho }}</span></div>
+  {% endfor %}
+  </div>
+
+  <p class="ren">
+  {% if rend and rend.receita %}Vendas do produto subiram {{ rend.unidades }} unidades em {{ rend.dias }} dias. Receita estimada: <b>{{ rend.receita|brl }}</b> ({{ rend.por_dia|brl }} por dia).
+  {% elif rend %}As vendas não subiram nos {{ rend.dias }} dias registrados.
+  {% else %}Para estimar a receita, registre o preço e os vendidos em pelo menos 2 dias diferentes.{% endif %}
+  </p>
+
+  <h2>Registrar sinais de hoje</h2>
+  <form method="post" action="{{ url_for('registrar', id_=a.id) }}" class="g4">
+   <label>Ainda ativo?<select name="ativo"><option value="1">Sim</option><option value="0" {% if not a.ativo %}selected{% endif %}>Não</option></select></label>
+   <label>Variações<input type="number" name="variacoes" min="1" value="{{ a.variacoes }}"></label>
+   <label>Vendidos<input type="number" name="vendidos" min="0" placeholder="se houver"></label>
+   <div class="fim"><button type="submit">Salvar {{ hoje|data }}</button></div>
+  </form>
+  {% if fotos %}
+  <div class="scroll"><table>
+   <thead><tr><th>Dia</th><th>Ativo</th><th>Variações</th><th>Vendidos</th></tr></thead>
+   <tbody>{% for f in fotos %}<tr><td>{{ f.data|data }}</td><td>{{ 'sim' if f.ativo else 'não' }}</td><td>{{ f.variacoes }}</td><td>{{ f.vendidos if f.vendidos is not none else '–' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('remover', id_=a.id) }}" data-confirma="Clique de novo para confirmar" class="rodape">
+   <button type="submit">Remover este anúncio</button>
+  </form>
+ </section>
+
+ <section>
+  <div class="card" id="analise">
+   <h2>Análise da IA</h2>
+   {% if ficha %}
+   <dl class="fi">
+    <dt>Tipo</dt><dd>{{ ficha.tipo }}. {{ ficha.tipo_nome }}</dd>
+    <dt>Gancho</dt><dd>{{ ficha.gancho }}</dd>
+    <dt>Estrutura</dt><dd>{{ ficha.estrutura }}</dd>
+    <dt>Oferta</dt><dd>{{ ficha.oferta }}</dd>
+    <dt>Prova</dt><dd>{{ ficha.prova }}</dd>
+    <dt>Por que funciona</dt><dd>{{ ficha.porque }}</dd>
+   </dl>
+   {% else %}<p class="mute">A IA lê o anúncio e tira a fórmula: gancho, estrutura, oferta e prova.</p>{% endif %}
+   <form method="post" action="{{ url_for('analisar', id_=a.id) }}" data-espera="Analisando…">
+    <button type="submit" class="{{ '' if ficha else 'pri' }}">{{ 'Analisar de novo' if ficha else 'Analisar com IA' }}</button>
+   </form>
+  </div>
+
+  <div class="card" id="versoes">
+   <h2>Versões Mormaii</h2>
+   <p class="mute">3 versões com a mesma fórmula, cada uma mudando uma coisa (gancho, oferta ou primeira cena). Produto e oferta vêm de <a href="{{ url_for('produto') }}">Produto Mormaii</a>.</p>
+   <form method="post" action="{{ url_for('gerar', id_=a.id) }}" data-espera="Criando as versões…">
+    <button type="submit" class="{{ 'pri' if ficha and not versoes else '' }}">{{ 'Gerar de novo' if versoes else 'Gerar 3 versões' }}</button>
+   </form>
+   {% for v in versoes %}
+   <div class="v">
+    <div class="mini"><span>{{ v.headline[0] if v.headline }}</span><span class="t2">{{ v.headline[1] if v.headline|length > 1 }}</span><small>{{ (v.card_final or {}).get('cta', '') }}</small></div>
+    <div>
+     <b>{{ v.rotulo }}</b>
+     <p class="mute">{{ v.muda }}</p>
+     <p><b>Gancho:</b> {{ v.gancho }}</p>
+     <ol>{% for c in v.roteiro %}<li>{{ c.trecho }} · {{ c.cena }}: {{ c.texto }}</li>{% endfor %}</ol>
+     <p><b>Card final:</b> {{ (v.card_final or {}).get('oferta', '') }}</p>
+     <p><b>Legenda:</b> {{ v.legenda }}</p>
+     <p class="mute">Roteiro: saida/roteiro_{{ a.id }}_{{ 'ABC'[loop.index0] }}.json</p>
+    </div>
+   </div>
+   {% endfor %}
+  </div>
+ </section>
+</div>
+{% endblock %}

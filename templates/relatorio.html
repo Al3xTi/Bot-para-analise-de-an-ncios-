@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório · Bot de anúncios{% endblock %}
+{% block conteudo %}
+<p class="mute">Salvo em saida/{{ arquivo }}</p>
+<article class="card relatorio">{{ html|safe }}</article>
+{% endblock %}

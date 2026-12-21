@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="topo">
+ <div>
+  <h1>Ranking dos concorrentes</h1>
+  <p class="mute">Score de 0 a 100 por sinais públicos: tempo no ar, variações, plataformas e se ainda está ativo.</p>
+ </div>
+ <div class="kpis">
+  <div><b>{{ resumo.total }}</b><span>anúncios</span></div>
+  <div><b>{{ resumo.vencedores }}</b><span>score 70+</span></div>
+  <div><b>{{ resumo.ativos }}</b><span>ativos</span></div>
+ </div>
+</section>
+
+<div class="acoes">
+ <form method="post" action="{{ url_for('coletar') }}" data-espera="Coletando… (pode levar minutos)">
+  <button type="submit" class="pri">Coletar agora</button>
+ </form>
+ <a class="btn" href="#adicionar">Adicionar à mão</a>
+ <a class="btn" href="{{ url_for('ver_relatorio') }}">Gerar relatório</a>
+ {% if not resumo.total %}
+ <form method="post" action="{{ url_for('exemplo') }}"><button type="submit">Carregar exemplo</button></form>
+ {% endif %}
+</div>
+
+<div class="filtros">
+ <a href="{{ url_for('inicio') }}" class="chip {% if not filtro %}on{% endif %}">Todas</a>
+ {% for p in plataformas %}<a href="{{ url_for('inicio', plataforma=p) }}" class="chip {% if filtro == p %}on{% endif %}">{{ p }}</a>{% endfor %}
+</div>
+
+{% if lista %}
+<div class="scroll">
+<table class="rank">
+ <thead><tr><th>#</th><th>Score</th><th>Anúncio</th><th>Dias</th><th>Var.</th><th>Receita estimada</th><th>IA</th></tr></thead>
+ <tbody>
+ {% for a in lista %}
+ <tr onclick="location.href='{{ url_for('anuncio', id_=a.id) }}'">
+  <td>{{ loop.index }}</td>
+  <td><span class="sc {% if a.score >= 70 %}top{% endif %}">{{ a.score }}</span></td>
+  <td><a href="{{ url_for('anuncio', id_=a.id) }}"><b>{{ a.empresa }}</b></a> · {{ a.plataforma }}{% if a.exemplo %} <span class="tag">exemplo</span>{% endif %}{% if not a.ativo %} <span class="tag">pausado</span>{% endif %}
+   <div class="desc">{{ a.descricao }}</div></td>
+  <td>{{ a.dias }}</td>
+  <td>{{ a.variacoes }}</td>
+  <td>{% if a.rend and a.rend.receita %}{{ a.rend.receita|brl }} <span class="mute">em {{ a.rend.dias }} d</span>{% else %}<span class="mute">–</span>{% endif %}</td>
+  <td>{% if a.tem_versoes %}<span class="tag ok">versões</span>{% elif a.tem_ficha %}<span class="tag ok">analisado</span>{% endif %}</td>
+ </tr>
+ {% endfor %}
+ </tbody>
+</table>
+</div>
+{% else %}
+<p class="vazio">Nenhum anúncio ainda. Clique em <b>Carregar exemplo</b> para testar, em <b>Coletar agora</b> (precisa das chaves no .env e dos concorrentes em concorrentes.json) ou adicione um à mão.</p>
+{% endif %}
+
+<section class="card" id="adicionar">
+ <h2>Adicionar anúncio</h2>
+ <form method="post" action="{{ url_for('ler_print') }}" enctype="multipart/form-data" class="linha" data-espera="Lendo o print…">
+  <label class="fl">Preencher a partir de um print (IA)
+   <input type="file" name="print" accept="image/png,image/jpeg,image/webp"></label>
+  <button type="submit">Ler print</button>
+ </form>
+ <form method="post" action="{{ url_for('adicionar') }}">
+  <div class="g3">
+   <label>Empresa<input name="empresa" value="{{ form.get('empresa', '') }}" required></label>
+   <label>Plataforma<select name="plataforma">{% for p in plataformas %}<option {% if form.get('plataforma') == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+   <label>No ar desde<input type="date" name="inicio" max="{{ hoje }}"></label>
+  </div>
+  <label>O que o anúncio mostra e diz<textarea name="descricao" required placeholder="Formato, cenas, texto principal, oferta, botão">{{ form.get('descricao', '') }}</textarea></label>
+  <div class="g3">
+   <label>Variações<input type="number" name="variacoes" min="1" value="1"></label>
+   <label>Plataformas onde aparece<input type="number" name="plataformas" min="1" value="1"></label>
+   <label>Link de destino<input type="url" name="link" placeholder="https://"></label>
+  </div>
+  <div class="g3">
+   <label>Preço do produto (R$)<input type="number" step="0.01" min="0" name="preco" value="{{ form.get('preco', '') }}"></label>
+   <label>Vendidos hoje (Mercado Livre)<input type="number" min="0" name="vendidos"></label>
+   <div class="fim"><button type="submit" class="pri">Adicionar ao bot</button></div>
+  </div>
+ </form>
+</section>
+{% endblock %}
