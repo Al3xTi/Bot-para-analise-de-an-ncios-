@@ -1,1 +1,1 @@
-"""Bot de análise de anúncios de concorrentes · Máquina de Tráfego (Mormaii)."""
+"""Bot 3 · Análise por plataforma · Máquina de Tráfego (Mormaii)."""

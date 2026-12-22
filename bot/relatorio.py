@@ -24,7 +24,7 @@ def ranking(con) -> list[dict]:
 def gerar(con) -> Path:
     SAIDA.mkdir(exist_ok=True)
     lista = ranking(con)
-    L = [f"# Relatório do bot de anúncios · {date.today().strftime('%d/%m/%Y')}", ""]
+    L = [f"# Relatório · Análise por plataforma (bot 3) · {date.today().strftime('%d/%m/%Y')}", ""]
     vencedores = [a for a in lista if a["score"] >= 70]
     L.append(f"{len(lista)} anúncios monitorados; {len(vencedores)} com score de 70 ou mais.")
     L += ["", "## Ranking", "", "| # | Score | Empresa | Plataforma | Dias no ar | Variações | Receita estimada | Anúncio |",

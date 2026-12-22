@@ -1,4 +1,7 @@
-"""Bot de análise de anúncios de concorrentes (Máquina de Tráfego · Mormaii).
+"""Bot 3 · Análise por plataforma (Máquina de Tráfego · Mormaii).
+
+Ainda coleta por marca (concorrentes.json). A busca por produto, com ranking por plataforma,
+está no site (site/analise-por-plataforma.html) e chega a este código na próxima etapa.
 
 Uso rápido:
     python main.py exemplo          # carrega 3 anúncios fictícios para testar
@@ -86,8 +89,9 @@ def cmd_coletar(con, args):
                 db.salvar_anuncio(con, ad)
                 db.salvar_foto(con, ad["id"], ad.get("ativo", True), ad.get("variacoes", 1), ad.get("vendidos"))
                 vistos.add(ad["id"])
-            # Anúncio que estava ativo e sumiu da coleta foi pausado
-            if ads:
+            # Anúncio que estava ativo e sumiu da coleta foi pausado.
+            # Só vale quando a coleta veio completa: se bateu no limite, quem ficou de fora pode estar no ar.
+            if ads and len(ads) < args.limite:
                 for antigo in db.anuncios(con):
                     if antigo["empresa"] == c["nome"] and antigo["plataforma"] == plat and antigo["ativo"] and antigo["id"] not in vistos and not antigo["exemplo"]:
                         db.salvar_anuncio(con, {**antigo, "ativo": 0, "fim": db.hoje()})
@@ -201,7 +205,7 @@ def cmd_remover(con, args):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Bot de análise de anúncios de concorrentes")
+    p = argparse.ArgumentParser(description="Bot 3 · Análise por plataforma")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("exemplo", help="carrega 3 anúncios fictícios para testar")

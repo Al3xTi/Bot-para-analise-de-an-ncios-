@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block titulo %}Bot de anúncios{% endblock %}</title>
+<title>{% block titulo %}Análise por plataforma{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
 <body>
 <header>
  <div class="wrap hrow">
-  <a class="logo" href="{{ url_for('inicio') }}">Bot de <b>anúncios</b></a>
+  <a class="logo" href="{{ url_for('inicio') }}">Análise por <b>plataforma</b></a>
   <nav>
    <a href="{{ url_for('inicio') }}">Ranking</a>
    <a href="{{ url_for('ver_relatorio') }}">Relatório</a>

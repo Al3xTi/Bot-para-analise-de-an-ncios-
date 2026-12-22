@@ -1,4 +1,16 @@
-# Bot de análise de anúncios · Máquina de Tráfego
+# Bot 3 · Análise por plataforma · Máquina de Tráfego
+
+Um dos três bots do projeto, cada um com uma função só:
+
+| Bot | Função | Repositório |
+| --- | --- | --- |
+| 1. Criador de anúncios | cria os anúncios | Bot-criador-de-an-ncios- |
+| 2. Radar de concorrentes | acompanha as marcas escolhidas | Bot-de-analise-de-an-ncios- |
+| **3. Análise por plataforma** | **pesquisa um produto no mercado inteiro (Meta, Google, Mercado Livre, TikTok) e manda a fórmula dos destaques ao bot 1** | **este** |
+
+O site deste bot é [`site/analise-por-plataforma.html`](site/analise-por-plataforma.html), que roda no claude.ai.
+O código em Python abaixo ainda segue a lógica antiga (coleta por marca, de `concorrentes.json`) e será ajustado
+para a busca por produto numa próxima etapa.
 
 Coleta anúncios de concorrentes (Meta, Google, Mercado Livre), guarda uma foto diária de cada um,
 ranqueia por um score de sinais públicos, estima a receita quando há vendidos, pede à IA a fórmula
@@ -8,7 +20,7 @@ Também neste repositório:
 - [`docs/relatorio.md`](docs/relatorio.md): relatório do projeto (fontes de dados, score, limites, melhorias planejadas)
 - [`docs/maquina-de-criativos.md`](docs/maquina-de-criativos.md): os 8 tipos de criativo, regras da marca e motor de vídeo
 - [`docs/referencias.md`](docs/referencias.md): anúncios da Mormaii no ar, vídeos que mais renderam, pastas de criativos e concorrentes
-- [`site/`](site/): a bancada de teste usada no claude.ai
+- [`site/`](site/): o site do bot 3, usado no claude.ai
 
 ## 1. Instalar (Windows, no terminal do VS Code)
 

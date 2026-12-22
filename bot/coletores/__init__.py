@@ -21,7 +21,12 @@ def primeiro(d: dict, *chaves, padrao=None):
     for chave in chaves:
         v = d
         for parte in chave.split("."):
-            v = v.get(parte) if isinstance(v, dict) else None
+            if isinstance(v, dict):
+                v = v.get(parte)
+            elif isinstance(v, list) and parte.isdigit():
+                v = v[int(parte)] if int(parte) < len(v) else None
+            else:
+                v = None
         if v not in (None, "", []):
             return v
     return padrao

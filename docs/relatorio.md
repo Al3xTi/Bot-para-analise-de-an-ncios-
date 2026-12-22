@@ -1,6 +1,8 @@
-# Máquina de tráfego: bot de análise de anúncios
+# Máquina de tráfego: bot 3 · Análise por plataforma
 
 Relatório do projeto · 18/12/2026
+
+> Nota de 22/12/2026: este relatório é de 18/12, quando o bot ainda fazia o papel de radar de concorrentes. Hoje essa função é do bot 2; o bot 3 pesquisa um produto no mercado inteiro, por plataforma.
 
 ## Resumo
 
