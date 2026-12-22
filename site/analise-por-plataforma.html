@@ -136,7 +136,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 const hoje = () => iso(new Date());
 const dias = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
-const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; const n = parseFloat(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; };
+const num = v => {
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  const t = String(v ?? '').toLowerCase(), mult = /milh|\d\s*mi\b|\d\s*m\b/.test(t) ? 1e6 : /mil\b|\d\s*k\b/.test(t) ? 1e3 : 1;
+  const n = parseFloat(mult > 1 ? t.replace(/[^\d,.]/g, '').replace(',', '.') : t.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''));
+  return isFinite(n) ? Math.round(n * mult * 100) / 100 : 0;
+};
+const tem = v => v !== undefined && v !== null && v !== '';
 const dec = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const CRIADOR = 'https://claude.ai/artifact/FKHsvom23X1oGri5RoQQBp';
 const TIPOS = ['Lifestyle "Mar e tatame"','Oferta sazonal','Raio X do produto','Escolha a cor','Origem e fábrica','Narrativa de atleta','UGC / depoimento','Motion simples'];
@@ -151,7 +157,7 @@ const P = {
     campos: [['inicio', 'No ar desde', 'date'], ['versoes', 'Versões do mesmo anúncio', 'number']],
     ler: 'a data de início ("Veiculação iniciada em…" ou "Started running on", em "inicio" como AAAA-MM-DD) e o número de versões ("X anúncios usam esse criativo", em "versoes")',
     sinais: a => { const d = a.inicio ? dias(a.inicio, hoje()) : 0, v = num(a.versoes) || 1;
-      return [[`No ar há ${d} dias`, Math.round(Math.min(d, 60) / 60 * 60), d > 30], [`${v} ${v === 1 ? 'versão' : 'versões'} do mesmo anúncio`, v >= 4 ? 40 : v === 3 ? 30 : v === 2 ? 15 : 0, v >= 3]]; } },
+      return [[a.inicio ? `No ar há ${d} dias` : 'Data de início não informada', Math.round(Math.min(d, 60) / 60 * 60), d > 30], [tem(a.versoes) ? `${v} ${v === 1 ? 'versão' : 'versões'} do mesmo anúncio` : 'Versões não informadas', v >= 4 ? 40 : v === 3 ? 30 : v === 2 ? 15 : 0, v >= 3]]; } },
   google: { nome: 'Google', tipo: ['est', 'Estimativa'],
     exp: 'O Google não mostra gasto. Anúncios patrocinados que aparecem por muito tempo e em vários formatos indicam investimento.',
     url: q => 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(q),
@@ -169,7 +175,7 @@ const P = {
     campos: [['vendidos', 'Vendidos (ex.: 500)', 'number'], ['nota', 'Nota das avaliações (ex.: 4,8)', 'text'], ['preco', 'Preço (R$)', 'number'], ['patrocinado', 'Patrocinado?', 'sn']],
     ler: 'a faixa de vendidos como número (ex.: "+500 vendidos" vira 500, em "vendidos"), a nota de 0 a 5 (em "nota"), o preço (em "preco") e se é patrocinado (em "patrocinado", true ou false)',
     sinais: a => { const v = num(a.vendidos), n = dec(a.nota);
-      return [[`${v ? '+' + v.toLocaleString('pt-BR') : 'Sem'} vendidos`, v >= 5000 ? 60 : v >= 1000 ? 50 : v >= 500 ? 40 : v >= 100 ? 25 : v >= 25 ? 10 : 0, v >= 500], [n ? `Nota ${n.toLocaleString('pt-BR')}` : 'Sem nota', n >= 4.7 ? 25 : n >= 4.4 ? 15 : n ? 5 : 0, n >= 4.5], [a.patrocinado ? 'Anúncio patrocinado' : 'Resultado orgânico', a.patrocinado ? 15 : 0, !!a.patrocinado]]; } },
+      return [[tem(a.vendidos) ? `+${v.toLocaleString('pt-BR')} vendidos` : 'Vendidos não informados', v >= 5000 ? 60 : v >= 1000 ? 50 : v >= 500 ? 40 : v >= 100 ? 25 : v >= 25 ? 10 : 0, v >= 500], [n ? `Nota ${n.toLocaleString('pt-BR')}` : 'Nota não informada', n >= 4.7 ? 25 : n >= 4.4 ? 15 : n ? 5 : 0, n >= 4.5], [a.patrocinado ? 'Anúncio patrocinado' : a.patrocinado === false ? 'Resultado orgânico' : 'Patrocínio não informado', a.patrocinado ? 15 : 0, !!a.patrocinado]]; } },
   tiktok: { nome: 'TikTok', tipo: ['parc', 'Dado parcial'],
     exp: 'O Creative Center mostra curtidas e faixas de desempenho, mas só dos anúncios que a marca autorizou.',
     url: () => 'https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/pt?region=BR',
@@ -178,7 +184,7 @@ const P = {
     campos: [['curtidas', 'Curtidas', 'number'], ['ctr', 'Faixa de CTR ou cliques', 'text']],
     ler: 'o número de curtidas (em "curtidas"; "12,3 mil" vira 12300) e a faixa de CTR ou de cliques como texto (em "ctr", ex.: "Alto" ou "Top 20%")',
     sinais: a => { const c = num(a.curtidas), alto = /alto|high|top|melhor/i.test(a.ctr || '');
-      return [[`${c ? c.toLocaleString('pt-BR') : 'Sem'} curtidas`, c >= 50000 ? 60 : c >= 10000 ? 45 : c >= 1000 ? 25 : c ? 10 : 0, c >= 10000], [a.ctr ? `CTR: ${a.ctr}` : 'CTR não informado', alto ? 40 : a.ctr ? 15 : 0, alto]]; } }
+      return [[tem(a.curtidas) ? `${c.toLocaleString('pt-BR')} curtidas` : 'Curtidas não informadas', c >= 50000 ? 60 : c >= 10000 ? 45 : c >= 1000 ? 25 : c ? 10 : 0, c >= 10000], [a.ctr ? `CTR: ${a.ctr}` : 'CTR não informado', alto ? 40 : a.ctr ? 15 : 0, alto]]; } }
 };
 const ORD = ['meta', 'google', 'ml', 'tiktok'];
 const nota = a => P[a.plat].sinais(a).reduce((s, x) => s + x[1], 0);
@@ -189,7 +195,13 @@ function parseJSON(t){ const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a <
 const msgErro = e => e?.code === 'not_granted' ? 'Permita o uso do Claude nesta página.' : e?.code === 'rate_limited' ? 'Limite de uso atingido. Tente daqui a pouco.' : 'A IA não conseguiu. Tente de novo.';
 const semIA = 'A IA só funciona com a página aberta no claude.ai.';
 
-async function salvar(data){ if (db) return (await db.collection('achados').add(data)).id; const id = 'l' + Date.now() + Math.random().toString(36).slice(2, 6); local.push({ ...data, id }); ACH = local.slice(); render(); return id; }
+const chave = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+async function salvar(data){
+  const igual = ACH.find(a => a.produto === data.produto && a.plat === data.plat && ((data.link && a.link === data.link) || (chave(a.marca) === chave(data.marca) && chave(a.descricao) === chave(data.descricao))));
+  if (igual) { const novo = {}; for (const [k, v] of Object.entries(data)) if (k !== 'criado' && tem(v) && v !== igual[k]) novo[k] = v; if (Object.keys(novo).length) await atualizar(igual.id, novo); return igual.id; }
+  return salvarNovo(data);
+}
+async function salvarNovo(data){ if (db) return (await db.collection('achados').add(data)).id; const id = 'l' + Date.now() + Math.random().toString(36).slice(2, 6); local.push({ ...data, id }); ACH = local.slice(); render(); return id; }
 async function atualizar(id, data){ if (db) return db.doc('achados/' + id).update(data); Object.assign(local.find(x => x.id === id), data); ACH = local.slice(); render(); }
 async function apagar(id){ if (db) return db.doc('achados/' + id).delete(); local.splice(local.findIndex(x => x.id === id), 1); ACH = local.slice(); render(); }
 
@@ -216,6 +228,7 @@ async function enviar(files){
   files = [...files].filter(f => /^image\//.test(f.type)).slice(0, 20);
   const fila = $('fila'); if (!files.length) return;
   if (!prod) { fila.innerHTML = '<div class="err">Pesquise um produto primeiro.</div>'; return; }
+  if (sample && lim.images === undefined) lim = await sample.limits().catch(() => ({}));
   if (!sample || !lim.images) { fila.innerHTML = `<div class="err">${sample ? 'A leitura de imagens não está disponível aqui.' : semIA}</div>`; return; }
   const cfg = P[plat], pl = plat, pr = prod;
   fila.innerHTML = files.map((f, i) => `<div id="q${i}">… ${esc(f.name)}</div>`).join('');
@@ -230,7 +243,7 @@ Responda só JSON: {"anuncios":[{"marca":"","descricao":"formato, o que aparece,
       for (const x of L) await salvar(montar(x, pl, pr));
       ok += L.length;
       if (row) row.textContent = `✓ ${files[i].name}: ${L.length} ${L.length === 1 ? 'anúncio lido' : 'anúncios lidos'}`;
-    } catch (err) { if (row) { row.className = 'err'; row.textContent = `✕ ${files[i].name}: ${msgErro(err)}`; } if (err?.code === 'not_granted') break; }
+    } catch (err) { if (row) { row.className = 'err'; row.textContent = `✕ ${files[i].name}: ${msgErro(err)}`; } if (err?.code === 'not_granted') { for (let k = i + 1; k < files.length; k++) { const rr = $('q' + k); if (rr) rr.textContent = '– ' + files[k].name + ': não enviado'; } break; } }
   }
   $('fila')?.insertAdjacentHTML('beforeend', `<div class="mute">${ok} ${ok === 1 ? 'anúncio cadastrado' : 'anúncios cadastrados'} em ${cfg.nome}.</div>`);
 }
@@ -283,6 +296,7 @@ async function lerLink(){
   if (!prod) { st.className = 'small err'; st.textContent = 'Pesquise um produto primeiro.'; return; }
   const pl = platDoLink(u) || plat, cfg = P[pl], dicas = dicasDoLink(u, pl);
   if (!sample) { st.className = 'small err'; st.textContent = semIA; return; }
+  if (lim.webSearch === undefined) lim = await sample.limits().catch(() => ({}));
   const web = !texto && !!lim.webSearch;
   b.disabled = true; st.className = 'small mute'; st.textContent = texto ? 'Lendo o texto da página…' : web ? 'Procurando este anúncio na web…' : 'Lendo o link…';
   try {
@@ -415,6 +429,7 @@ Responda só JSON: {"tipo":1-8,"gancho":"como prende nos primeiros segundos","es
 $('cgo').addEventListener('click', async () => {
   const st = $('cst'), b = $('cgo');
   const T = ACH.filter(a => a.produto === prod && a.plat === plat).map(a => ({ ...a, n: nota(a) })).sort((x, y) => y.n - x.n).slice(0, 10);
+  if (!prod) { st.className = 'small err'; st.textContent = 'Pesquise um produto primeiro.'; return; }
   if (T.length < 2) { st.className = 'small err'; st.textContent = 'Precisa de pelo menos 2 anúncios nesta plataforma.'; return; }
   if (!sample) { st.className = 'small err'; st.textContent = semIA; return; }
   b.disabled = true; st.className = 'small mute'; st.textContent = 'Comparando…';
@@ -431,6 +446,7 @@ $('cgo').addEventListener('click', async () => {
 addEventListener('claude:export', e => e.detail.setRows('#lista', ACH.map(a => ({ Produto: a.produto, Plataforma: P[a.plat].nome, Dado: P[a.plat].tipo[1], Marca: a.marca, Nota: nota(a), Anúncio: a.descricao, 'Por que se destaca': P[a.plat].sinais(a).map(s => s[0]).join('; ') }))));
 
 render();
+if (!window.claude?.use) $('dbst').textContent = 'Modo de teste: abra no claude.ai para salvar e usar a IA.';
 window.claude?.use?.('sample').then(async s => { sample = s; if (s) lim = await s.limits().catch(() => ({})); });
 window.claude?.use?.('db').then(d => {
   db = d;

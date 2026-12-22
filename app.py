@@ -28,6 +28,28 @@ def con():
     return db.conectar()
 
 
+def inteiro(v, padrao=1, minimo=0):
+    """Converte o texto de um campo em número inteiro sem quebrar com valor inválido."""
+    try:
+        return max(minimo, int(float(str(v).replace(",", "."))))
+    except (TypeError, ValueError):
+        return padrao
+
+
+def decimal(v, padrao=0.0):
+    try:
+        return max(0.0, float(str(v).replace(",", ".")))
+    except (TypeError, ValueError):
+        return padrao
+
+
+def anuncio_ou_volta(c, id_):
+    a = db.anuncio(c, id_)
+    if not a:
+        flash("Anúncio não encontrado.", "erro")
+    return a
+
+
 def erro_amigavel(e: BaseException) -> str:
     msg = str(e) or e.__class__.__name__
     if "ANTHROPIC_API_KEY" in msg or "Instale" in msg:
@@ -74,15 +96,15 @@ def adicionar():
         return redirect(url_for("inicio") + "#adicionar")
     c = con()
     id_ = "man-" + date.today().strftime("%Y%m%d") + "-" + str(len(db.anuncios(c)) + 1)
-    variacoes = int(f.get("variacoes") or 1)
+    variacoes = inteiro(f.get("variacoes"), 1, 1)
     db.salvar_anuncio(c, {
         "id": id_, "empresa": f["empresa"].strip(), "plataforma": f.get("plataforma", "Meta"),
         "descricao": f["descricao"].strip(), "inicio": f.get("inicio") or None, "variacoes": variacoes,
-        "plataformas": int(f.get("plataformas") or 1), "preco": float(f.get("preco") or 0),
+        "plataformas": inteiro(f.get("plataformas"), 1, 1), "preco": decimal(f.get("preco")),
         "link": f.get("link", "").strip(), "ativo": 1,
     })
     vend = f.get("vendidos")
-    db.salvar_foto(c, id_, True, variacoes, int(vend) if vend else None)
+    db.salvar_foto(c, id_, True, variacoes, inteiro(vend, None) if vend else None)
     flash("Anúncio adicionado.", "ok")
     return redirect(url_for("anuncio", id_=id_))
 
@@ -138,11 +160,13 @@ def anuncio(id_):
 @app.post("/anuncio/<id_>/registrar")
 def registrar(id_):
     c = con()
-    a = db.anuncio(c, id_)
+    a = anuncio_ou_volta(c, id_)
+    if not a:
+        return redirect(url_for("inicio"))
     ativo = request.form.get("ativo") == "1"
-    var = int(request.form.get("variacoes") or a["variacoes"])
+    var = inteiro(request.form.get("variacoes"), a["variacoes"], 1)
     vend = request.form.get("vendidos")
-    db.salvar_foto(c, id_, ativo, var, int(vend) if vend else None)
+    db.salvar_foto(c, id_, ativo, var, inteiro(vend, None) if vend else None)
     db.salvar_anuncio(c, {**a, "ativo": int(ativo), "variacoes": var, "fim": None if ativo else (a["fim"] or db.hoje())})
     flash("Registro de hoje salvo.", "ok")
     return redirect(url_for("anuncio", id_=id_))
@@ -151,8 +175,11 @@ def registrar(id_):
 @app.post("/anuncio/<id_>/analisar")
 def analisar(id_):
     c = con()
+    a = anuncio_ou_volta(c, id_)
+    if not a:
+        return redirect(url_for("inicio"))
     try:
-        db.salvar_json(c, "fichas", id_, ia.analisar(db.anuncio(c, id_)))
+        db.salvar_json(c, "fichas", id_, ia.analisar(a))
         flash("Análise pronta.", "ok")
     except (Exception, SystemExit) as e:
         flash(erro_amigavel(e), "erro")
@@ -162,6 +189,8 @@ def analisar(id_):
 @app.post("/anuncio/<id_>/gerar")
 def gerar(id_):
     c = con()
+    if not anuncio_ou_volta(c, id_):
+        return redirect(url_for("inicio"))
     try:
         cli.cmd_gerar(c, argparse.Namespace(id=id_, top=1, minimo=0, refazer=True))
         flash("3 versões criadas. Os roteiros JSON estão na pasta saida/.", "ok")
@@ -172,7 +201,10 @@ def gerar(id_):
 
 @app.post("/anuncio/<id_>/remover")
 def remover(id_):
-    db.remover(con(), id_)
+    c = con()
+    if not anuncio_ou_volta(c, id_):
+        return redirect(url_for("inicio"))
+    db.remover(c, id_)
     flash("Anúncio removido.", "ok")
     return redirect(url_for("inicio"))
 

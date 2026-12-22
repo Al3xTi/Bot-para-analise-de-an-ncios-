@@ -17,7 +17,11 @@ PESOS = {
 
 
 def _dias(a: str, b: str) -> int:
-    return max(0, (date.fromisoformat(b) - date.fromisoformat(a)).days)
+    """Dias entre duas datas AAAA-MM-DD. Data inválida (formato diferente vindo de uma fonte) conta como 0."""
+    try:
+        return max(0, (date.fromisoformat(str(b)[:10]) - date.fromisoformat(str(a)[:10])).days)
+    except ValueError:
+        return 0
 
 
 def dias_no_ar(ad: dict) -> int:
