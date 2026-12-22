@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bancada de teste do bot de anúncios</title>
-<meta name="claude:search" content="Site para testar um bot que analisa anúncios de concorrentes de kimonos de jiu-jitsu. A pessoa cadastra anúncios à mão, por print ou por busca na web com IA, registra os sinais a cada dia, vê o ranking por score e rendimento estimado, pede a análise da IA e gera 3 versões de anúncio para a marca. Painel em azul-marinho e turquesa, parecido com ferramentas de espionagem de anúncios.">
+<meta name="claude:search" content="Site para testar um bot que analisa anúncios de concorrentes de kimonos de jiu-jitsu. A pessoa cadastra anúncios à mão, por print ou por busca na web com IA, a partir de uma lista de concorrentes, registra os sinais a cada dia, vê o ranking com filtros e alertas, pede a análise e a comparação da IA e gera 3 versões de anúncio para a marca. Painel em azul-marinho e turquesa, parecido com ferramentas de espionagem de anúncios.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef3f5,#06131c);--card:light-dark(#fff,#0c2130);--ink:light-dark(#071824,#e8f1f4);--mute:light-dark(#4c6170,#93a9b6);--line:light-dark(#d5e0e5,#1b3445);--navy:#071824;--teal:#2fe0cc;--teal-ink:#06302b;--hot:light-dark(#c2410c,#ff9a6b);--err:light-dark(#b42318,#ff8a80)}
@@ -98,6 +98,8 @@ header p{margin:8px 0 0;color:#a9bfcb;max-width:70ch}
    </div>
    <label for="f-desc">O que o anúncio mostra e diz</label>
    <textarea id="f-desc" required placeholder="Formato, cenas, texto principal, oferta, botão"></textarea>
+   <label for="f-dono">De quem é o anúncio</label>
+   <select id="f-dono"><option value="c">Concorrente</option><option value="m">Mormaii (próprio)</option></select>
    <div class="g3">
     <div><label for="f-var">Variações</label><input id="f-var" type="number" min="1" inputmode="numeric" value="1"></div>
     <div><label for="f-plats">Plataformas onde aparece</label><input id="f-plats" type="number" min="1" inputmode="numeric" value="1"></div>
@@ -110,6 +112,11 @@ header p{margin:8px 0 0;color:#a9bfcb;max-width:70ch}
    </div>
    <p class="hint" id="fst"></p>
   </form>
+ </div>
+ <div class="card" style="margin-top:16px">
+  <h3 class="cond" style="font-size:22px">Concorrentes monitorados</h3>
+  <p class="hint" style="margin:0">Da pesquisa de concorrentes de 21/12/2026. Abra a Biblioteca de Anúncios, escolha um anúncio e cadastre aqui (à mão ou por print).</p>
+  <div class="conc" id="conc"></div>
  </div>
 </section>
 
@@ -125,12 +132,40 @@ header p{margin:8px 0 0;color:#a9bfcb;max-width:70ch}
 .row .m{font-size:13px;color:var(--mute)}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--teal) 22%,transparent);margin-left:4px}
 .tag.ex{background:var(--bg);border:1px solid var(--line)}
+.tag.mm{background:var(--navy);color:var(--teal)}
+.alertas{display:grid;gap:6px;margin-top:12px}
+.alertas div{border-left:4px solid var(--hot);background:var(--card);padding:7px 12px;font-size:14px;border-radius:0}
+.alertas b{font-weight:600}
+.fil{margin-top:10px}
+.fil .seg{margin:4px 0 0}
+.conc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
+.conc .it{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.conc .it.mm{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
+.conc .it small{color:var(--mute);font-size:12.5px}
+.conc .row2{display:flex;gap:6px;flex-wrap:wrap}
+.conc a,.conc button{font-size:13px;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;text-decoration:none;font-weight:600;display:inline-flex;align-items:center}
+#pout ul{margin:8px 0;padding-left:20px}
+#pout p{margin:8px 0 0}
 </style>
 <div class="wrap two">
  <section>
   <h2 class="cond" style="font-size:28px">2. Ranking</h2>
-  <p class="hint" style="margin:0">Score de 0 a 100: mais de 30 dias no ar +40 (14 a 30: +20) · 3 ou mais variações +25 (2: +10) · ainda ativo +15 · mais de uma plataforma +20.</p>
+  <p class="hint" style="margin:0">Score de 0 a 100: dias no ar até 35 (cheio aos 60 dias) · variações até 20 · escalada na semana até 15 (novas variações nos últimos 7 dias) · mais de uma plataforma 15 · ainda ativo 15.</p>
+  <div id="alertas" class="alertas"></div>
+  <div class="fil">
+   <div class="seg" role="group" aria-label="Filtrar por dono" id="fdono"><button aria-pressed="true" data-d="">Todos</button><button aria-pressed="false" data-d="c">Concorrentes</button><button aria-pressed="false" data-d="m">Mormaii</button></div>
+   <div class="g2">
+    <div><label for="fplat">Plataforma</label><select id="fplat"><option value="">Todas</option><option>Meta</option><option>Google</option><option>TikTok</option><option>Mercado Livre</option></select></div>
+    <div><label for="femp">Empresa</label><select id="femp"><option value="">Todas</option></select></div>
+   </div>
+  </div>
   <div class="rk" id="rk"></div>
+  <div class="card" style="margin-top:16px">
+   <h3 class="cond" style="font-size:22px">Padrões da semana</h3>
+   <p class="hint" style="margin:0">A IA compara os anúncios com score 50 ou mais e diz o que eles têm em comum e o espaço livre para a Mormaii.</p>
+   <div class="acts"><button class="btn" id="pgo" type="button">Comparar vencedores com IA</button><span class="hint" id="padst"></span></div>
+   <div id="pout"></div>
+  </div>
  </section>
 
 <style>
@@ -167,12 +202,12 @@ dl.fi dd{margin:0}
  <details class="card">
   <summary style="cursor:pointer;font-weight:600;min-height:28px">Produto Mormaii usado na geração</summary>
   <div class="g2">
-   <div><label for="m-prod">Produto</label><input id="m-prod" value="Kimono Surf Pro (azul, branco e preto)"></div>
-   <div><label for="m-of">Oferta vigente</label><input id="m-of" value="10x sem juros · 10% off no Pix · frete grátis"></div>
+   <div><label for="m-prod">Produto</label><input id="m-prod" value="Kimono Surf Pro (azul, branco e preto), R$ 599 (R$ 479,20 em promoção)"></div>
+   <div><label for="m-of">Oferta vigente</label><input id="m-of" value="10% off no Pix · frete grátis com o cupom NATAL26 · até 10x sem juros"></div>
   </div>
   <label for="m-det">Detalhes e provas</label>
-  <textarea id="m-det">Trançado 420 g/m², 100% algodão, gola em EVA revestida, calça ripstop de secagem rápida, bordado nos dois ombros, reforços nos pontos de tensão, feito no Brasil.</textarea>
-  <p class="hint">Confirme o produto e a oferta antes de usar as versões de verdade.</p>
+  <textarea id="m-det">Trançado 420 g/m², 100% algodão, gola em tecido trançado com EVA, calça ripstop de secagem rápida, modelagem que não fica grande nem pequena, dentro das regras da federação, bordado nos dois ombros, reforços nos pontos de tensão, feito no Brasil.</textarea>
+  <p class="hint">Atualizado em 21/12/2026. Confirme o parcelamento (há anúncio com 5x e com 10x) e troque a oferta quando o cupom de Natal acabar.</p>
  </details>
 </section>
 
@@ -191,15 +226,37 @@ const local = { ads: [], fotos: [] };
 /* ---------- dados ---------- */
 const fotosDe = id => FOTOS.filter(f => f.ad === id).sort((x,y) => x.data < y.data ? -1 : 1);
 function diasNoAr(a){ if (!a.inicio) return 0; return dias(a.inicio, a.ativo === false && a.fim ? a.fim : hoje()); }
+function escalada(a){
+  const fs = fotosDe(a.id); if (fs.length < 2) return 0;
+  const ult = fs.at(-1), lim = new Date(Date.parse(ult.data) - 7 * 864e5).toISOString().slice(0, 10);
+  const base = fs.filter(f => f.data <= lim).at(-1) || fs[0];
+  if (base === ult) return 0;
+  return Math.max(0, (+ult.variacoes || 0) - (+base.variacoes || 0));
+}
 function partes(a){
-  const d = diasNoAr(a), v = +a.variacoes || 0, p = +a.plataformas || 0;
+  const d = diasNoAr(a), v = +a.variacoes || 0, p = +a.plataformas || 0, e = escalada(a);
   return [
-    ['Dias no ar (' + d + ')', d > 30 ? 40 : d >= 14 ? 20 : 0, 40],
-    ['Variações (' + v + ')', v >= 3 ? 25 : v === 2 ? 10 : 0, 25],
-    ['Mais de 1 plataforma', p > 1 ? 20 : 0, 20],
+    ['Dias no ar (' + d + ')', Math.round(Math.min(d, 60) / 60 * 35), 35],
+    ['Variações (' + v + ')', v >= 4 ? 20 : v === 3 ? 15 : v === 2 ? 8 : 0, 20],
+    ['Escalada na semana (+' + e + ')', e >= 2 ? 15 : e === 1 ? 8 : 0, 15],
+    ['Mais de 1 plataforma', p > 1 ? 15 : 0, 15],
     ['Ainda ativo', a.ativo === false ? 0 : 15, 15]
   ];
 }
+const CONC = [
+  ['Mormaii Jiu-Jitsu', '651767722104061', '~9 anúncios · referência própria', true],
+  ['Voūk', '110204315479760', '~140 anúncios · "Confie no seu jogo", 12x, fundador em vídeo'],
+  ['Suerte', '167390673129957', '~130 anúncios · bastidor e fundador em vídeo longo'],
+  ['Panzer Army', '1570056859705796', '~120 anúncios · rash personalizada, prova social'],
+  ['Venum Brasil', 'q=venum', '~61 anúncios · combos de kimono e rash, quase tudo imagem'],
+  ['KVRA', '340080946095442', '~16 anúncios · lifestyle, caveira, remarketing'],
+  ['Kingz Brasil', '513203181875490', 'sem anúncios em 21/12'],
+  ['Koral', '109659695824799', 'sem anúncios em 21/12'],
+  ['Atama', '119735941412902', 'sem anúncios em 21/12'],
+  ['Vulkan', '485214204865278', 'sem anúncios em 21/12']
+];
+const urlBib = id => 'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&' + (id.startsWith('q=') ? id + '&search_type=keyword_unordered' : 'search_type=page&view_all_page_id=' + id);
+const propria = a => a.propria === true || /^mormaii/i.test(a.empresa || '');
 const score = a => partes(a).reduce((s, x) => s + x[1], 0);
 function rendimento(a){
   const fs = fotosDe(a.id).filter(f => f.vendidos !== '' && f.vendidos != null);
@@ -236,7 +293,7 @@ function modo(m){
   $('pn-print').hidden = m !== 'print'; $('pn-web').hidden = m !== 'web'; $('fm').hidden = m !== 'manual';
 }
 function preencher(o){
-  if (o.empresa) $('f-emp').value = o.empresa;
+  if (o.empresa) { $('f-emp').value = o.empresa; $('f-dono').value = /^mormaii/i.test(o.empresa) ? 'm' : 'c'; }
   if (o.plataforma && ['Meta','Google','TikTok','Mercado Livre'].includes(o.plataforma)) $('f-plat').value = o.plataforma;
   const d = [o.descricao, o.oferta ? 'Oferta: ' + o.oferta : '', o.cta ? 'Botão: ' + o.cta : ''].filter(Boolean).join(' ');
   if (d) $('f-desc').value = d;
@@ -252,13 +309,13 @@ $('fm').addEventListener('submit', async e => {
   const v = $('f-vend').value;
   const ad = { empresa: $('f-emp').value.trim(), plataforma: $('f-plat').value, descricao: $('f-desc').value.trim(), inicio: $('f-ini').value || hoje(),
     variacoes: +$('f-var').value || 1, plataformas: +$('f-plats').value || 1, link: /^https:\/\//.test($('f-link').value) ? $('f-link').value : '',
-    preco: +$('f-preco').value || 0, ativo: true, criado: Date.now() };
+    preco: +$('f-preco').value || 0, ativo: true, propria: $('f-dono').value === 'm', criado: Date.now() };
   $('fsave').disabled = true;
   try {
     const id = await salvarAd(ad);
     await salvarFoto(id, { ativo: true, variacoes: ad.variacoes, vendidos: v === '' ? null : +v });
     sel = id; st.className = 'hint'; st.textContent = 'Anúncio adicionado ao ranking.';
-    ['f-emp','f-desc','f-ini','f-link','f-preco','f-vend'].forEach(x => $(x).value = ''); $('f-var').value = 1; $('f-plats').value = 1;
+    ['f-emp','f-desc','f-ini','f-link','f-preco','f-vend'].forEach(x => $(x).value = ''); $('f-var').value = 1; $('f-plats').value = 1; $('f-dono').value = 'c';
     render();
   } catch { st.className = 'hint err'; st.textContent = 'Não deu para salvar. Tente de novo.'; }
   finally { $('fsave').disabled = false; }
@@ -304,13 +361,57 @@ $('bgo').addEventListener('click', async () => {
 $('bout').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) preencher(window.__found[+b.dataset.f]); });
 
 /* ---------- ranking ---------- */
+let fDono = '', fPlat = '', fEmp = '';
 function render(){
-  const L = ADS.map(a => ({ ...a, s: score(a) })).sort((x, y) => y.s - x.s);
+  const todos = ADS.map(a => ({ ...a, s: score(a) })).sort((x, y) => y.s - x.s);
+  const emps = [...new Set(ADS.map(a => a.empresa))].sort();
+  $('femp').innerHTML = '<option value="">Todas</option>' + emps.map(e => `<option${e === fEmp ? ' selected' : ''}>${esc(e)}</option>`).join('');
+  const L = todos.filter(a => (!fDono || (fDono === 'm') === propria(a)) && (!fPlat || a.plataforma === fPlat) && (!fEmp || a.empresa === fEmp));
+  alertas(todos);
   $('rk').innerHTML = L.length ? L.map((a, i) => { const r = rendimento(a);
-    return `<button class="row" data-id="${esc(a.id)}" aria-current="${a.id === sel}"><div class="sc ${a.s >= 70 ? 'top' : ''}">${a.s}</div><div><div class="m">#${i+1} · ${esc(a.empresa)} · ${esc(a.plataforma)}${a.exemplo ? '<span class="tag ex">exemplo</span>' : ''}${a.ficha ? '<span class="tag">analisado</span>' : ''}</div><div class="t">${esc(a.descricao)}</div><div class="m">${diasNoAr(a)} dias no ar · ${+a.variacoes || 1} variações${a.ativo === false ? ' · pausado' : ''}${r && r.rec ? ' · receita estimada ' + brl(r.rec) : ''}</div></div></button>`; }).join('')
-    : '<p class="hint">Nenhum anúncio ainda. Adicione o primeiro na etapa 1.</p>';
+    return `<button class="row" data-id="${esc(a.id)}" aria-current="${a.id === sel}"><div class="sc ${a.s >= 70 ? 'top' : ''}">${a.s}</div><div><div class="m">#${i+1} · ${esc(a.empresa)} · ${esc(a.plataforma)}${propria(a) ? '<span class="tag mm">Mormaii</span>' : ''}${a.exemplo ? '<span class="tag ex">exemplo</span>' : ''}${escalada(a) ? '<span class="tag">escalando +' + escalada(a) + '</span>' : ''}${a.ficha ? '<span class="tag">analisado</span>' : ''}</div><div class="t">${esc(a.descricao)}</div><div class="m">${diasNoAr(a)} dias no ar · ${+a.variacoes || 1} variações${a.ativo === false ? ' · pausado' : ''}${r && r.rec ? ' · receita estimada ' + brl(r.rec) : ''}</div></div></button>`; }).join('')
+    : `<p class="hint">${ADS.length ? 'Nenhum anúncio com esses filtros.' : 'Nenhum anúncio ainda. Adicione o primeiro na etapa 1.'}</p>`;
   detalhe();
 }
+function alertas(todos){
+  const h = hoje(), sem = new Date(Date.now() - 7 * 864e5), lim = sem.getFullYear() + '-' + String(sem.getMonth()+1).padStart(2,'0') + '-' + String(sem.getDate()).padStart(2,'0');
+  const A = [];
+  todos.filter(a => !propria(a) && escalada(a) > 0).forEach(a => A.push(`<b>${esc(a.empresa)}</b> está escalando um anúncio: +${escalada(a)} variações na semana (score ${a.s}).`));
+  const novos = todos.filter(a => !propria(a) && a.inicio && a.inicio >= lim);
+  if (novos.length) A.push(`<b>${novos.length} anúncio${novos.length > 1 ? 's' : ''} de concorrente</b> entrou no ar nos últimos 7 dias.`);
+  const venc = todos.filter(a => !propria(a) && a.s >= 70 && !a.versoes);
+  if (venc.length) A.push(`<b>${venc.length} vencedor${venc.length > 1 ? 'es' : ''} provável${venc.length > 1 ? 'is' : ''}</b> ainda sem versões Mormaii geradas.`);
+  const paus = todos.filter(a => a.ativo === false && a.fim && a.fim >= lim);
+  if (paus.length) A.push(`<b>${paus.length} anúncio${paus.length > 1 ? 's' : ''}</b> saiu do ar nesta semana: provável teste que não deu certo.`);
+  $('alertas').innerHTML = A.slice(0, 5).map(x => `<div>${x}</div>`).join('');
+}
+$('conc').innerHTML = CONC.map(([n, id, nota, m], i) => `<div class="it${m ? ' mm' : ''}"><b>${esc(n)}</b><small>${esc(nota)}</small><div class="row2"><a href="${esc(urlBib(id))}" target="_blank" rel="noopener">Biblioteca de Anúncios</a><button type="button" data-c="${i}">Cadastrar anúncio</button></div></div>`).join('');
+$('conc').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  const [n, , , m] = CONC[+b.dataset.c];
+  modo('manual'); $('f-emp').value = n; $('f-plat').value = 'Meta'; $('f-dono').value = m ? 'm' : 'c';
+  $('fst').className = 'hint'; $('fst').textContent = `Cadastrando um anúncio de ${n}. Descreva o que ele mostra e diz, a data de início e as variações que aparecem na Biblioteca.`;
+  $('fm').scrollIntoView({ behavior: 'smooth' }); $('f-desc').focus({ preventScroll: true });
+});
+$('fdono').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; fDono = b.dataset.d; $('fdono').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
+$('fplat').addEventListener('change', e => { fPlat = e.target.value; render(); });
+$('femp').addEventListener('change', e => { fEmp = e.target.value; render(); });
+$('pgo').addEventListener('click', async () => {
+  const st = $('padst'), b = $('pgo');
+  const T = ADS.map(a => ({ ...a, s: score(a) })).filter(a => a.s >= 50).sort((x, y) => y.s - x.s).slice(0, 10);
+  if (T.length < 2) { st.className = 'hint err'; st.textContent = 'Precisa de pelo menos 2 anúncios com score 50 ou mais.'; return; }
+  if (!sample) { st.className = 'hint err'; st.textContent = semIA; return; }
+  b.disabled = true; st.className = 'hint'; st.textContent = 'Comparando…';
+  try {
+    const lista = T.map((a, i) => `${i + 1}. ${a.empresa}${propria(a) ? ' (Mormaii)' : ''} · ${a.plataforma} · score ${a.s} · ${diasNoAr(a)} dias · ${a.variacoes} variações. ${a.descricao}${a.ficha ? ` [tipo ${a.ficha.tipo}; gancho: ${a.ficha.gancho}; oferta: ${a.ficha.oferta}]` : ''}`).join('\n');
+    const r = await sample(`Você analisa anúncios de kimonos de jiu-jitsu para a Mormaii Jiu-Jitsu, a marca que vem do surf (Garopaba, 1979). Estes são os anúncios com melhor score agora:\n${lista}\n\nCompare-os. Responda só JSON: {"padroes":["3 a 5 padrões que se repetem, cada um em 1 frase, citando quantos anúncios seguem"],"espaco_livre":"1 frase: o que ninguém está fazendo e a Mormaii pode ocupar","acoes":["3 ações concretas para os próximos anúncios da Mormaii"]}`, { modelTier: 'default', cache: false });
+    const j = parseJSON(r.text);
+    const lst = x => (Array.isArray(x) ? x : []).map(t => `<li>${esc(t)}</li>`).join('');
+    $('pout').innerHTML = `<ul>${lst(j.padroes)}</ul><p><b>Espaço livre:</b> ${esc(j.espaco_livre)}</p><p><b>Ações:</b></p><ul>${lst(j.acoes)}</ul>`;
+    st.textContent = `Comparados ${T.length} anúncios.`;
+  } catch (err) { st.className = 'hint err'; st.textContent = msgErro(err); }
+  finally { b.disabled = false; }
+});
 $('rk').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; sel = b.dataset.id; render(); if (innerWidth < 920) $('det').scrollIntoView({ behavior: 'smooth' }); });
 
 /* ---------- detalhe ---------- */
@@ -320,7 +421,7 @@ function detalhe(){
   const s = score(a), r = rendimento(a), fs = fotosDe(a.id);
   const f = a.ficha, V = Array.isArray(a.versoes) ? a.versoes : [];
   el.innerHTML = `
-   <div class="dh"><span class="big">${s}</span><div><div class="hint" style="margin:0">${esc(a.empresa)} · ${esc(a.plataforma)}${a.exemplo ? ' · dados de exemplo' : ''}</div><div style="font-weight:600">${s >= 70 ? 'Vencedor provável' : s >= 40 ? 'Rendimento médio ou ainda em teste' : 'Provável teste que não deu certo'}</div></div></div>
+   <div class="dh"><span class="big">${s}</span><div><div class="hint" style="margin:0">${esc(a.empresa)} · ${esc(a.plataforma)}${a.exemplo ? ' · dados de exemplo' : ''}</div><div style="font-weight:600">${s >= 70 ? 'Vencedor provável' : a.ativo !== false && diasNoAr(a) < 14 ? 'Novo: ainda em teste, volte a registrar nos próximos dias' : s >= 40 ? 'Rendimento médio ou ainda em teste' : 'Provável teste que não deu certo'}</div></div></div>
    <p style="margin:10px 0 0">${esc(a.descricao)}</p>
    ${a.link ? `<p class="hint"><a href="${esc(a.link)}" target="_blank" rel="noopener" style="color:inherit">Abrir link de destino</a></p>` : ''}
    <div class="pts">${partes(a).map(([n, v, m]) => `<div class="pt"><span>${esc(n)}</span><div class="b"><i style="width:${v / m * 100}%"></i></div><span>+${v}</span></div>`).join('')}</div>
@@ -382,11 +483,12 @@ async function gerar(a, b){
   b.disabled = true; st.className = 'hint'; st.textContent = 'Criando as versões…';
   const f = a.ficha;
   try {
-    const r = await sample(`Você é o diretor de criação da Mormaii Jiu-Jitsu. Um anúncio de concorrente está rendendo bem (score ${score(a)}/100).
+    const r = await sample(`Você é o diretor de criação da Mormaii Jiu-Jitsu. ${propria(a) ? 'Este anúncio é da própria Mormaii' : 'Um anúncio de concorrente'} está rendendo bem (score ${score(a)}/100).
 Anúncio: ${a.descricao}
 ${f ? `Fórmula: gancho ${f.gancho}; estrutura ${f.estrutura}; oferta ${f.oferta}; prova ${f.prova}.` : 'Extraia a fórmula (gancho, estrutura, oferta, prova) antes de criar.'}
 Crie exatamente 3 anúncios de vídeo 9:16 (10 a 18 s) da Mormaii com a MESMA fórmula e conteúdo 100% Mormaii: não copie frases, slogans, pessoas, imagens nem a marca do concorrente. Cada versão muda uma coisa só (A: gancho, B: oferta, C: primeira cena).
 Produto: ${$('m-prod').value}. Detalhes: ${$('m-det').value}. Oferta vigente: ${$('m-of').value}. Use só essas provas e essa oferta; não invente números nem depoimentos de pessoas reais (em UGC use [nome]).
+O que mais rendeu na Mormaii em dezembro: faixa preta falando para a câmera ("Tô aqui testando o kimono Surf Pro"), ficha falada (420 g, calça ripstop, gola trançada, modelagem certa, regras da federação) e oferta no fim. Território da marca: o jiu-jitsu que vem do mar (surf, natureza, desde 1979), que nenhum concorrente usa.
 Regras da marca: headline em 2 linhas curtas paralelas (2 a 4 palavras cada); 1 ideia por cena; card final com oferta e CTA; texto na tela de até 5 palavras por cena. Cenas disponíveis no catálogo: surf, treino, atleta, modelo, close do tecido, fábrica, produto 3D, infantil, UGC, card final.
 Responda só JSON: {"versoes":[{"rotulo":"Versão A · ...","muda":"o que muda em relação às outras","gancho":"texto dos 0-2 s","headline":["LINHA 1","LINHA 2"],"roteiro":[{"t":"0-2s","cena":"categoria do catálogo","texto":"TEXTO NA TELA"}],"oferta":"","cta":"","legenda":"1 a 2 frases"}]}`, { modelTier: 'default', cache: false });
     const j = parseJSON(r.text);
@@ -420,6 +522,6 @@ window.claude?.use?.('db').then(d => {
 });
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#fm input,#fm textarea,#fm select,#busca,#m-prod,#m-of,#m-det').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#fm input,#fm textarea,#fm select,#busca,#m-prod,#m-of,#m-det,#fplat').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
