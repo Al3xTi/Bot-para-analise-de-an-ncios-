@@ -1,4 +1,4 @@
-# Bancada de teste do bot
+# Radar de anúncios Mormaii (site do claude.ai)
 
 `bancada.html` é a página usada para testar o bot no claude.ai: coleta manual, por print ou busca na web
 com IA; registro diário de sinais; ranking por score e receita estimada; análise e 3 versões Mormaii com IA.
