@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Análise por plataforma</title>
-<meta name="claude:search" content="Ferramenta para o time de marketing pesquisar um produto, como kimono ou rash guard, no mercado inteiro e ver o que se destaca em cada plataforma: Meta, Google, Mercado Livre e TikTok. A pessoa envia prints, a IA lê os dados, cada plataforma tem seu ranking com o tipo de dado e a fórmula de cada anúncio, que pode ser enviada ao criador de anúncios. Painel azul-marinho e turquesa com abas por plataforma.">
+<meta name="claude:search" content="Ferramenta para o time de marketing pesquisar um produto, como kimono ou rash guard, no mercado inteiro e ver o que se destaca em cada plataforma: Meta, Google, Mercado Livre e TikTok. A pessoa envia prints ou cola links, a IA lê os dados, cada plataforma tem seu ranking com o tipo de dado e a fórmula de cada anúncio, que pode ser enviada ao criador de anúncios. Painel azul-marinho e turquesa com abas por plataforma.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef3f5,#06131c);--card:light-dark(#fff,#0c2130);--ink:light-dark(#071824,#e8f1f4);--mute:light-dark(#4c6170,#93a9b6);--line:light-dark(#d5e0e5,#1b3445);--navy:#071824;--teal:#2fe0cc;--teal-ink:#06302b;--real:light-dark(#0b7a6c,#2fe0cc);--parc:light-dark(#9a6a00,#f5c451);--est:light-dark(#5b6b78,#9fb2bd);--err:light-dark(#b42318,#ff8a80)}
@@ -47,7 +47,7 @@ header p{margin:6px 0 0;color:#b9cdd6;max-width:70ch}
   <p>Pesquise um produto e veja o que se destaca no mercado inteiro, de qualquer marca, em cada plataforma.</p>
   <div class="passos">
    <div><b>1. Escolha o produto</b>Ex.: kimono, rash guard, faixa.</div>
-   <div><b>2. Envie prints de cada plataforma</b>A IA lê os dados e monta um ranking por plataforma.</div>
+   <div><b>2. Envie prints ou links</b>A IA lê os dados e monta um ranking por plataforma.</div>
    <div><b>3. Mande a fórmula ao Criador</b>Os destaques viram ideias para o bot que cria os anúncios.</div>
   </div>
   <div id="dbst">Conectando…</div>
@@ -75,6 +75,10 @@ main{padding:22px 0 50px}
 details.mais{margin-top:12px}
 details.mais summary{cursor:pointer;font-weight:600;min-height:32px}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.lnk{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.lnk .linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.lnk textarea{min-height:90px}
+.src{font-size:13px;color:var(--mute);margin-top:6px}.src a{color:inherit}
 </style>
 <main class="wrap">
  <section class="card">
@@ -251,6 +255,59 @@ async function manual(e){
   catch { st.className = 'small err'; st.textContent = 'Não deu para salvar.'; }
 }
 
+/* ---------- leitura de link ---------- */
+function platDoLink(u){
+  const h = u.hostname.replace(/^www\./, '');
+  if (/(^|\.)facebook\.com$|(^|\.)instagram\.com$|(^|\.)fb\.com$/.test(h)) return 'meta';
+  if (/mercadoliv|mercadolib/.test(h)) return 'ml';
+  if (/tiktok\.com$/.test(h)) return 'tiktok';
+  if (/google\.|adstransparency/.test(h)) return 'google';
+  return null;
+}
+function dicasDoLink(u, pl){
+  const d = [];
+  if (pl === 'ml') {
+    const m = u.pathname.match(/(MLB-?\d+)(?:-([^_/]+))?/i);
+    const t = m && m[2] ? m[2] : u.pathname.split('/').filter(Boolean)[0];
+    if (m) d.push('código do anúncio ' + m[1].replace('-', ''));
+    if (t && t !== 'p' && !/^MLB/i.test(t)) d.push('título no endereço: ' + decodeURIComponent(t).replace(/-/g, ' ').trim());
+  }
+  if (pl === 'meta') { const id = u.searchParams.get('id') || u.searchParams.get('view_all_page_id'); if (id) d.push('id na Biblioteca de Anúncios: ' + id); const q = u.searchParams.get('q'); if (q) d.push('busca: ' + q); }
+  if (pl === 'tiktok') { const m = u.pathname.match(/(\d{10,})/); if (m) d.push('id do anúncio: ' + m[1]); }
+  if (pl === 'google') { const m = u.pathname.match(/advertiser\/(AR\d+)/); if (m) d.push('anunciante ' + m[1]); }
+  return d;
+}
+async function lerLink(){
+  const st = $('lkst'), b = $('lkgo'), raw = $('lk').value.trim(), texto = $('lktx').value.trim().slice(0, 12000);
+  let u; try { u = new URL(raw); if (!/^https?:$/.test(u.protocol)) throw 0; } catch { st.className = 'small err'; st.textContent = 'Cole um link completo, começando com https://'; $('lk').focus(); return; }
+  if (!prod) { st.className = 'small err'; st.textContent = 'Pesquise um produto primeiro.'; return; }
+  const pl = platDoLink(u) || plat, cfg = P[pl], dicas = dicasDoLink(u, pl);
+  if (!sample) { st.className = 'small err'; st.textContent = semIA; return; }
+  const web = !texto && !!lim.webSearch;
+  b.disabled = true; st.className = 'small mute'; st.textContent = texto ? 'Lendo o texto da página…' : web ? 'Procurando este anúncio na web…' : 'Lendo o link…';
+  try {
+    const fonte = texto ? 'Texto copiado da página do anúncio, entre « »:\n«' + texto + '»'
+      : web ? 'Você não consegue abrir o link, mas pode pesquisar na web pelo produto ou anúncio que ele indica.'
+      : 'Você não consegue abrir o link: use só o que o endereço diz.';
+    const r = await sample(`Preciso dos dados de um anúncio de ${cfg.nome} do produto "${prod}". Hoje é ${hoje()}.
+Link: ${u.href}
+${dicas.length ? 'O que o próprio link diz: ' + dicas.join('; ') + '.' : ''}
+${fonte}
+Leia a marca, o que o anúncio mostra e diz, e ${cfg.ler}. Não invente: use null no que não encontrar. Se o que achou não for deste anúncio, deixe os números null.
+Responda só JSON: {"anuncios":[{"marca":"","descricao":"o que o anúncio mostra e oferece, em 1 a 2 frases",${cfg.campos.map(([k]) => `"${k}":null`).join(',')}}],"fontes":["https://… páginas usadas, se pesquisou"]}`, { modelTier: 'default', cache: false, ...(web ? { webSearch: true } : {}) });
+    const j = parseJSON(r.text), x = (j.anuncios || [])[0] || {};
+    const fontes = [...(r.sources || []).map(s => s.url), ...(Array.isArray(j.fontes) ? j.fontes : [])].filter(v => /^https:\/\//.test(v || '')).slice(0, 5);
+    const ach = montar(x, pl, prod);
+    ach.link = u.href; ach.lido = texto ? 'texto da página' : web ? 'busca na web' : 'só o endereço';
+    if (fontes.length) ach.fontes = [...new Set(fontes)];
+    sel = await salvar(ach);
+    $('lk').value = ''; $('lktx').value = '';
+    plat = pl; render();
+    const ss = $('lkst'); if (ss) { ss.className = 'small mute'; ss.textContent = `Cadastrado em ${cfg.nome} (lido por: ${ach.lido}). Confira os números no anúncio.`; }
+  } catch (err) { const ss = $('lkst'); if (ss) { ss.className = 'small err'; ss.textContent = msgErro(err); } }
+  finally { const bb = $('lkgo'); if (bb) bb.disabled = false; }
+}
+
 /* ---------- tela ---------- */
 function render(){
   const prods = [...new Set(ACH.map(a => a.produto))].sort();
@@ -270,6 +327,14 @@ function render(){
       <label class="drop" id="drop" for="arqs"><input type="file" id="arqs" accept="image/png,image/jpeg,image/webp" multiple>
        <span><b>Envie os prints de ${esc(cfg.nome)}</b><br><span class="mute small">Clique ou arraste. Até 20 de uma vez; a IA lê cada anúncio do print.</span></span></label>
       <div class="fila" id="fila" aria-live="polite"></div>
+      <div class="lnk">
+       <label for="lk" style="margin-top:0">Ou cole o link de um anúncio</label>
+       <div class="linha"><input id="lk" type="url" inputmode="url" placeholder="https://…"><button class="btn" type="button" id="lkgo">Ler link</button></div>
+       <details class="mais" style="margin-top:8px"><summary>Colar também o texto da página (mais preciso)</summary>
+        <p class="mute small" style="margin:4px 0">Abra o link, aperte Ctrl+A e depois Ctrl+C, e cole aqui.</p>
+        <textarea id="lktx" aria-label="Texto da página do anúncio"></textarea></details>
+       <div class="small" id="lkst" aria-live="polite"></div>
+      </div>
       <details class="mais"><summary>Cadastrar sem print</summary>
        <form id="fm">
         <div class="g2"><div><label for="m-marca">Marca</label><input id="m-marca"></div>${cfg.campos.map(([k, l, t]) => `<div><label for="m-${k}">${esc(l)}</label>${t === 'sn' ? `<select id="m-${k}"><option value="">Não sei</option><option value="1">Sim</option><option value="0">Não</option></select>` : `<input id="m-${k}" type="${t === 'date' ? 'date' : t === 'number' ? 'number' : 'text'}"${t === 'number' ? ' min="0" step="any" inputmode="decimal"' : ''}>`}</div>`).join('')}</div>
@@ -283,6 +348,8 @@ function render(){
     ['dragleave','drop'].forEach(t => d.addEventListener(t, e => { e.preventDefault(); d.classList.remove('over'); }));
     d.addEventListener('drop', e => enviar(e.dataTransfer.files));
     $('fm').addEventListener('submit', manual);
+    $('lkgo').addEventListener('click', lerLink);
+    $('lk').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lerLink(); } });
   }
   $('rtit').textContent = prod ? `Destaques de "${prod}" em ${cfg.nome}` : 'Destaques';
   $('rexp').innerHTML = prod ? `Ranking só de ${esc(cfg.nome)}, com dado do tipo <span class="tipo ${tc}">${tt}</span>. As plataformas não se misturam porque os sinais não medem a mesma coisa.` : '';
@@ -304,6 +371,8 @@ function detalhe(){
    <h3 style="margin-top:4px;font-size:28px">${esc(a.marca)}</h3>
    <div class="acts" style="margin-top:6px"><span class="tipo ${tc}">${tt}</span><span class="small mute">nota ${n} de 100 nesta plataforma</span></div>
    <p style="margin:12px 0 0">${esc(a.descricao)}</p>
+   ${/^https?:\/\//.test(a.link || '') ? `<p class="small" style="margin:8px 0 0"><a href="${esc(a.link)}" target="_blank" rel="noopener">Abrir anúncio</a>${a.lido ? ` <span class="mute">· dados lidos por: ${esc(a.lido)}</span>` : ''}</p>` : ''}
+   ${Array.isArray(a.fontes) && a.fontes.length ? `<div class="src">Fontes da busca: ${a.fontes.filter(f => /^https:\/\//.test(f)).map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}. Confira antes de usar os números.</div>` : ''}
    <h3>Por que se destaca</h3>
    <ul class="porque">${cfg.sinais(a).map(([t, , s]) => `<li class="${s ? 'sim' : ''}">${esc(t)}</li>`).join('')}</ul>
    <h3>Fórmula</h3>
