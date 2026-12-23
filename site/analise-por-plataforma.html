@@ -79,6 +79,8 @@ details.mais summary{cursor:pointer;font-weight:600;min-height:32px}
 .lnk .linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .lnk textarea{min-height:90px}
 .src{font-size:13px;color:var(--mute);margin-top:6px}.src a{color:inherit}
+.falta{font-size:12px;font-weight:700;color:var(--parc);border:1px solid currentColor;border-radius:99px;padding:0 8px;margin-left:4px}
+.aviso{font-size:14px;margin:8px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--parc) 14%,transparent)}
 </style>
 <main class="wrap">
  <section class="card">
@@ -154,39 +156,58 @@ const P = {
     url: q => 'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&media_type=all&q=' + encodeURIComponent(q) + '&search_type=keyword_unordered',
     link: 'Abrir a Biblioteca de Anúncios',
     dica: 'Tire print dos anúncios com "Veiculação iniciada em" mais antiga e dos que dizem "X anúncios usam esse criativo".',
+    chave: ['inicio'],
     campos: [['inicio', 'No ar desde', 'date'], ['versoes', 'Versões do mesmo anúncio', 'number']],
     ler: 'a data de início ("Veiculação iniciada em…" ou "Started running on", em "inicio" como AAAA-MM-DD) e o número de versões ("X anúncios usam esse criativo", em "versoes")',
     sinais: a => { const d = a.inicio ? dias(a.inicio, hoje()) : 0, v = num(a.versoes) || 1;
       return [[a.inicio ? `No ar há ${d} dias` : 'Data de início não informada', Math.round(Math.min(d, 60) / 60 * 60), d > 30], [tem(a.versoes) ? `${v} ${v === 1 ? 'versão' : 'versões'} do mesmo anúncio` : 'Versões não informadas', v >= 4 ? 40 : v === 3 ? 30 : v === 2 ? 15 : 0, v >= 3]]; } },
   google: { nome: 'Google', tipo: ['est', 'Estimativa'],
-    exp: 'O Google não mostra gasto. Anúncios patrocinados que aparecem por muito tempo e em vários formatos indicam investimento.',
+    exp: 'O Google não mostra gasto nem vendas. Contam a posição no topo dos anúncios patrocinados, as avaliações da loja e, se você souber pelo Transparency Center, há quanto tempo anuncia.',
     url: q => 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(q),
     link: 'Abrir os anúncios do Google Shopping',
-    dica: 'Tire print dos anúncios patrocinados. Para ver há quanto tempo um anunciante roda anúncios, use o Google Ads Transparency Center (adstransparency.google.com).',
-    campos: [['inicio', 'Visto pela primeira vez', 'date'], ['versoes', 'Formatos ou versões', 'number'], ['preco', 'Preço (R$)', 'number']],
-    ler: 'a data em que o anúncio foi visto pela primeira vez, se aparecer (em "inicio", AAAA-MM-DD), o número de formatos ou versões (em "versoes") e o preço (em "preco")',
-    sinais: a => { const d = a.inicio ? dias(a.inicio, hoje()) : 0, v = num(a.versoes) || 1;
-      return [[a.inicio ? `Anunciado há ${d} dias` : 'Data de início não informada', Math.round(Math.min(d, 60) / 60 * 60), d > 30], [`${v} ${v === 1 ? 'formato' : 'formatos ou versões'}`, v >= 3 ? 40 : v === 2 ? 20 : 0, v >= 3]]; } },
+    dica: 'Tire print da faixa de anúncios patrocinados (Shopping), de cima, mostrando a ordem. Se quiser saber há quanto tempo uma loja anuncia, veja no Google Ads Transparency Center (adstransparency.google.com) e preencha "Anuncia desde" no anúncio.',
+    chave: ['posicao'],
+    campos: [['posicao', 'Posição na página (1 = primeiro)', 'number'], ['nota', 'Nota (ex.: 4,7)', 'text'], ['avaliacoes', 'Número de avaliações', 'number'], ['preco', 'Preço (R$)', 'number'], ['inicio', 'Anuncia desde', 'date']],
+    ler: 'a posição do anúncio na página, contando da esquerda para a direita e de cima para baixo (em "posicao", 1 = primeiro), a nota da loja ou do produto (em "nota"), o número de avaliações (em "avaliacoes"), o preço (em "preco") e a data de início só se ela aparecer (em "inicio", AAAA-MM-DD)',
+    sinais: a => { const p = num(a.posicao), av = num(a.avaliacoes), n = dec(a.nota), d = a.inicio ? dias(a.inicio, hoje()) : 0;
+      return [[tem(a.posicao) ? `${p}º anúncio da página` : 'Posição não informada', !tem(a.posicao) ? 0 : p <= 3 ? 35 : p <= 6 ? 20 : 8, tem(a.posicao) && p <= 3],
+        [tem(a.avaliacoes) ? `${av.toLocaleString('pt-BR')} avaliações` : 'Avaliações não informadas', av >= 500 ? 30 : av >= 100 ? 20 : av >= 20 ? 10 : 0, av >= 100],
+        [n ? `Nota ${n.toLocaleString('pt-BR')}` : 'Nota não informada', n >= 4.5 ? 15 : n >= 4 ? 8 : 0, n >= 4.5],
+        [a.inicio ? `Anuncia há ${d} dias` : 'Tempo anunciando não informado', d > 30 ? 20 : d >= 14 ? 10 : 0, d > 30]]; } },
   ml: { nome: 'Mercado Livre', tipo: ['real', 'Venda real'],
     exp: 'O Mercado Livre mostra a faixa de vendidos de cada anúncio: é o único sinal de venda real público.',
     url: q => 'https://lista.mercadolivre.com.br/' + encodeURIComponent(q.trim().replace(/\s+/g, '-')),
     link: 'Abrir a busca no Mercado Livre',
-    dica: 'Tire print da lista de resultados ou da página do anúncio, onde aparecem "+500 vendidos", a nota e o selo de patrocinado.',
-    campos: [['vendidos', 'Vendidos (ex.: 500)', 'number'], ['nota', 'Nota das avaliações (ex.: 4,8)', 'text'], ['preco', 'Preço (R$)', 'number'], ['patrocinado', 'Patrocinado?', 'sn']],
-    ler: 'a faixa de vendidos como número (ex.: "+500 vendidos" vira 500, em "vendidos"), a nota de 0 a 5 (em "nota"), o preço (em "preco") e se é patrocinado (em "patrocinado", true ou false)',
-    sinais: a => { const v = num(a.vendidos), n = dec(a.nota);
-      return [[tem(a.vendidos) ? `+${v.toLocaleString('pt-BR')} vendidos` : 'Vendidos não informados', v >= 5000 ? 60 : v >= 1000 ? 50 : v >= 500 ? 40 : v >= 100 ? 25 : v >= 25 ? 10 : 0, v >= 500], [n ? `Nota ${n.toLocaleString('pt-BR')}` : 'Nota não informada', n >= 4.7 ? 25 : n >= 4.4 ? 15 : n ? 5 : 0, n >= 4.5], [a.patrocinado ? 'Anúncio patrocinado' : a.patrocinado === false ? 'Resultado orgânico' : 'Patrocínio não informado', a.patrocinado ? 15 : 0, !!a.patrocinado]]; } },
+    dica: 'Na lista de resultados o "+500 vendidos" às vezes não aparece. Ele aparece sempre na página do anúncio (logo abaixo do título): para os anúncios que importam, abra o anúncio e mande o print dele, ou cole o link e o texto da página. Mande de novo daqui a alguns dias para ver quem está vendendo mais agora.',
+    chave: ['vendidos'],
+    campos: [['vendidos', 'Vendidos (ex.: 500)', 'number'], ['nota', 'Nota das avaliações (ex.: 4,8)', 'text'], ['avaliacoes', 'Número de avaliações', 'number'], ['preco', 'Preço (R$)', 'number'], ['patrocinado', 'Patrocinado?', 'sn']],
+    ler: 'a quantidade vendida (em "vendidos": "+500 vendidos" vira 500, "+1 mil vendidos" ou "+1000" vira 1000, "+10mil" vira 10000; só se estiver escrito, senão null), a nota de 0 a 5 (em "nota"), o número de avaliações entre parênteses ao lado da nota (em "avaliacoes"), o preço atual (em "preco") e se tem a marca "Patrocinado" ou "Promovido" (em "patrocinado", true ou false)',
+    sinais: a => { const v = num(a.vendidos), n = dec(a.nota), c = cresc(a, 'vendidos');
+      return [[tem(a.vendidos) ? `+${v.toLocaleString('pt-BR')} vendidos` : 'Vendidos não informados', v >= 5000 ? 45 : v >= 1000 ? 38 : v >= 500 ? 30 : v >= 100 ? 18 : v >= 25 ? 8 : 0, v >= 500],
+        [c ? (c.dv > 0 ? `Vendeu +${c.dv.toLocaleString('pt-BR')} em ${c.n} dias` : `Sem vendas novas em ${c.n} dias`) : 'Sem histórico ainda: mande de novo em alguns dias', !c ? 0 : c.dv >= 100 ? 20 : c.dv > 0 ? 10 : 0, !!c && c.dv > 0],
+        [n ? `Nota ${n.toLocaleString('pt-BR')}${tem(a.avaliacoes) ? ` (${num(a.avaliacoes).toLocaleString('pt-BR')} avaliações)` : ''}` : 'Nota não informada', n >= 4.7 ? 20 : n >= 4.4 ? 12 : n ? 4 : 0, n >= 4.5],
+        [a.patrocinado ? 'Anúncio patrocinado' : a.patrocinado === false ? 'Resultado orgânico' : 'Patrocínio não informado', a.patrocinado ? 15 : 0, !!a.patrocinado]]; } },
   tiktok: { nome: 'TikTok', tipo: ['parc', 'Dado parcial'],
     exp: 'O Creative Center mostra curtidas e faixas de desempenho, mas só dos anúncios que a marca autorizou.',
     url: () => 'https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/pt?region=BR',
     link: 'Abrir os Top Ads do TikTok',
-    dica: 'No Creative Center, pesquise o produto e tire print dos cards, que mostram curtidas e a faixa de CTR.',
+    dica: 'O Creative Center pede login numa conta gratuita do TikTok for Business (dá para entrar com a conta do TikTok). Depois, pesquise o produto e tire print dos cards, que mostram curtidas e a faixa de CTR.',
+    chave: ['curtidas'],
     campos: [['curtidas', 'Curtidas', 'number'], ['ctr', 'Faixa de CTR ou cliques', 'text']],
     ler: 'o número de curtidas (em "curtidas"; "12,3 mil" vira 12300) e a faixa de CTR ou de cliques como texto (em "ctr", ex.: "Alto" ou "Top 20%")',
     sinais: a => { const c = num(a.curtidas), alto = /alto|high|top|melhor/i.test(a.ctr || '');
       return [[tem(a.curtidas) ? `${c.toLocaleString('pt-BR')} curtidas` : 'Curtidas não informadas', c >= 50000 ? 60 : c >= 10000 ? 45 : c >= 1000 ? 25 : c ? 10 : 0, c >= 10000], [a.ctr ? `CTR: ${a.ctr}` : 'CTR não informado', alto ? 40 : a.ctr ? 15 : 0, alto]]; } }
 };
 const ORD = ['meta', 'google', 'ml', 'tiktok'];
+const nome = a => (a.marca && a.marca !== 'Sem nome' ? a.marca : '') || a.vendedor || (a.titulo ? (a.titulo.length > 60 ? a.titulo.slice(0, 57) + '…' : a.titulo) : 'Sem nome');
+const RASTRO = ['vendidos', 'curtidas', 'versoes', 'avaliacoes'];
+const foto = d => { const f = { data: hoje() }; for (const k of RASTRO) if (tem(d[k])) f[k] = d[k]; return f; };
+function cresc(a, k){
+  const h = (Array.isArray(a.historico) ? a.historico : []).filter(x => tem(x[k])).sort((x, y) => x.data < y.data ? -1 : 1);
+  if (h.length < 2 || h[0].data === h.at(-1).data) return null;
+  return { dv: num(h.at(-1)[k]) - num(h[0][k]), n: dias(h[0].data, h.at(-1).data) };
+}
+const faltando = a => (P[a.plat].chave || []).filter(k => !tem(a[k])).map(k => (P[a.plat].campos.find(c => c[0] === k) || [k, k])[1].replace(/\s*\(.*\)/, '').toLowerCase());
 const nota = a => P[a.plat].sinais(a).reduce((s, x) => s + x[1], 0);
 
 let db = null, sample = null, lim = {}, ACH = [], prod = '', plat = 'meta', sel = null;
@@ -196,9 +217,22 @@ const msgErro = e => e?.code === 'not_granted' ? 'Permita o uso do Claude nesta 
 const semIA = 'A IA só funciona com a página aberta no claude.ai.';
 
 const chave = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function comHistorico(atual, novos){
+  const f = foto({ ...atual, ...novos }), h = (Array.isArray(atual.historico) ? atual.historico : []).filter(x => x.data !== f.data);
+  return Object.keys(f).length > 1 ? [...h, f].slice(-30) : h;
+}
 async function salvar(data){
-  const igual = ACH.find(a => a.produto === data.produto && a.plat === data.plat && ((data.link && a.link === data.link) || (chave(a.marca) === chave(data.marca) && chave(a.descricao) === chave(data.descricao))));
-  if (igual) { const novo = {}; for (const [k, v] of Object.entries(data)) if (k !== 'criado' && tem(v) && v !== igual[k]) novo[k] = v; if (Object.keys(novo).length) await atualizar(igual.id, novo); return igual.id; }
+  const igual = ACH.find(a => a.produto === data.produto && a.plat === data.plat && (
+    (data.link && a.link === data.link) ||
+    (data.titulo && a.titulo && chave(a.titulo) === chave(data.titulo) && chave(nome(a)) === chave(nome(data))) ||
+    (chave(nome(a)) === chave(nome(data)) && chave(a.descricao) === chave(data.descricao))));
+  if (igual) {
+    const novo = {}; for (const [k, v] of Object.entries(data)) if (k !== 'criado' && k !== 'historico' && tem(v) && v !== igual[k]) novo[k] = v;
+    if (RASTRO.some(k => k in novo)) novo.historico = comHistorico(igual, novo);
+    if (Object.keys(novo).length) await atualizar(igual.id, novo);
+    return igual.id;
+  }
+  data.historico = comHistorico({}, data);
   return salvarNovo(data);
 }
 async function salvarNovo(data){ if (db) return (await db.collection('achados').add(data)).id; const id = 'l' + Date.now() + Math.random().toString(36).slice(2, 6); local.push({ ...data, id }); ACH = local.slice(); render(); return id; }
@@ -237,18 +271,21 @@ async function enviar(files){
     const row = $('q' + i);
     try {
       const r = await sample(`Este é um print de ${cfg.nome} com um ou mais anúncios do produto "${pr}". Hoje é ${hoje()}.
-Para cada anúncio que aparecer inteiro (no máximo 6), leia a marca, o que ele mostra e diz, e ${cfg.ler}. Não invente: use null no que não aparecer.
-Responda só JSON: {"anuncios":[{"marca":"","descricao":"formato, o que aparece, texto principal, oferta, em 1 a 2 frases",${cfg.campos.map(([k]) => `"${k}":null`).join(',')}}]}`, { images: [await shrink(files[i])], cache: false });
-      const L = (parseJSON(r.text).anuncios || []).slice(0, 6);
+Leia TODOS os anúncios ou produtos que aparecem no print (até 12), inclusive os cortados, desde que dê para ler o título ou a marca. Para cada um: o título (em "titulo"), a marca só se estiver escrita no anúncio ou no título (em "marca", senão null; não use o nome da loja como marca), a loja ou vendedor se aparecer (em "vendedor"), o que ele mostra e diz, e ${cfg.ler}. Não invente: use null no que não aparecer.
+Responda só JSON: {"anuncios":[{"titulo":"","marca":null,"vendedor":null,"descricao":"formato, o que aparece, texto principal, oferta, em 1 a 2 frases",${cfg.campos.map(([k]) => `"${k}":null`).join(',')}}]}`, { images: [await shrink(files[i])], cache: false });
+      const L = (parseJSON(r.text).anuncios || []).slice(0, 12);
       for (const x of L) await salvar(montar(x, pl, pr));
       ok += L.length;
-      if (row) row.textContent = `✓ ${files[i].name}: ${L.length} ${L.length === 1 ? 'anúncio lido' : 'anúncios lidos'}`;
+      const sem = L.filter(x => (cfg.chave || []).some(k => x[k] == null || x[k] === '')).length;
+      if (row) row.textContent = `✓ ${files[i].name}: ${L.length} ${L.length === 1 ? 'anúncio lido' : 'anúncios lidos'}${sem ? ` (${sem} sem ${faltando({ plat: pl })[0]}: veja a dica ao lado)` : ''}`;
     } catch (err) { if (row) { row.className = 'err'; row.textContent = `✕ ${files[i].name}: ${msgErro(err)}`; } if (err?.code === 'not_granted') { for (let k = i + 1; k < files.length; k++) { const rr = $('q' + k); if (rr) rr.textContent = '– ' + files[k].name + ': não enviado'; } break; } }
   }
   $('fila')?.insertAdjacentHTML('beforeend', `<div class="mute">${ok} ${ok === 1 ? 'anúncio cadastrado' : 'anúncios cadastrados'} em ${cfg.nome}.</div>`);
 }
 function montar(x, pl, pr){
-  const ach = { produto: pr, plat: pl, marca: String(x.marca || 'Sem nome').trim(), descricao: String(x.descricao || '').trim() || '(sem descrição)', criado: Date.now() };
+  const txt = v => (v == null ? '' : String(v)).trim();
+  const ach = { produto: pr, plat: pl, marca: txt(x.marca), titulo: txt(x.titulo), vendedor: txt(x.vendedor), descricao: txt(x.descricao) || txt(x.titulo) || '(sem descrição)', criado: Date.now() };
+  for (const k of ['marca', 'titulo', 'vendedor']) if (!ach[k]) delete ach[k];
   for (const [k, , t] of P[pl].campos) {
     const v = x[k]; if (v == null || v === '') continue;
     if (t === 'date') { if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= hoje()) ach[k] = v; }
@@ -261,7 +298,7 @@ function montar(x, pl, pr){
 async function manual(e){
   e.preventDefault();
   const st = $('mst');
-  if (!$('m-marca').value.trim() || !$('m-desc').value.trim()) { st.className = 'small err'; st.textContent = 'Preencha a marca e o que o anúncio mostra.'; return; }
+  if (!$('m-marca').value.trim() || !$('m-desc').value.trim()) { st.className = 'small err'; st.textContent = 'Preencha a marca ou o título e o que o anúncio mostra.'; return; }
   const x = { marca: $('m-marca').value, descricao: $('m-desc').value };
   for (const [k] of P[plat].campos) x[k] = $('m-' + k).value;
   try { sel = await salvar(montar(x, plat, prod)); st.className = 'small mute'; st.textContent = 'Adicionado.'; e.target.reset(); render(); }
@@ -307,8 +344,8 @@ async function lerLink(){
 Link: ${u.href}
 ${dicas.length ? 'O que o próprio link diz: ' + dicas.join('; ') + '.' : ''}
 ${fonte}
-Leia a marca, o que o anúncio mostra e diz, e ${cfg.ler}. Não invente: use null no que não encontrar. Se o que achou não for deste anúncio, deixe os números null.
-Responda só JSON: {"anuncios":[{"marca":"","descricao":"o que o anúncio mostra e oferece, em 1 a 2 frases",${cfg.campos.map(([k]) => `"${k}":null`).join(',')}}],"fontes":["https://… páginas usadas, se pesquisou"]}`, { modelTier: 'default', cache: false, ...(web ? { webSearch: true } : {}) });
+Leia o título (em "titulo"), a marca só se estiver escrita (em "marca", senão null), a loja ou vendedor (em "vendedor"), o que o anúncio mostra e diz, e ${cfg.ler}. Não invente: use null no que não encontrar. Se o que achou não for deste anúncio, deixe os números null.
+Responda só JSON: {"anuncios":[{"titulo":"","marca":null,"vendedor":null,"descricao":"o que o anúncio mostra e oferece, em 1 a 2 frases",${cfg.campos.map(([k]) => `"${k}":null`).join(',')}}],"fontes":["https://… páginas usadas, se pesquisou"]}`, { modelTier: 'default', cache: false, ...(web ? { webSearch: true } : {}) });
     const j = parseJSON(r.text), x = (j.anuncios || [])[0] || {};
     const fontes = [...(r.sources || []).map(s => s.url), ...(Array.isArray(j.fontes) ? j.fontes : [])].filter(v => /^https:\/\//.test(v || '')).slice(0, 5);
     const ach = montar(x, pl, prod);
@@ -351,7 +388,7 @@ function render(){
       </div>
       <details class="mais"><summary>Cadastrar sem print</summary>
        <form id="fm">
-        <div class="g2"><div><label for="m-marca">Marca</label><input id="m-marca"></div>${cfg.campos.map(([k, l, t]) => `<div><label for="m-${k}">${esc(l)}</label>${t === 'sn' ? `<select id="m-${k}"><option value="">Não sei</option><option value="1">Sim</option><option value="0">Não</option></select>` : `<input id="m-${k}" type="${t === 'date' ? 'date' : t === 'number' ? 'number' : 'text'}"${t === 'number' ? ' min="0" step="any" inputmode="decimal"' : ''}>`}</div>`).join('')}</div>
+        <div class="g2"><div><label for="m-marca">Marca ou título</label><input id="m-marca"></div>${cfg.campos.map(([k, l, t]) => `<div><label for="m-${k}">${esc(l)}</label>${t === 'sn' ? `<select id="m-${k}"><option value="">Não sei</option><option value="1">Sim</option><option value="0">Não</option></select>` : `<input id="m-${k}" type="${t === 'date' ? 'date' : t === 'number' ? 'number' : 'text'}"${t === 'number' ? ' min="0" step="any" inputmode="decimal"' : ''}>`}</div>`).join('')}</div>
         <label for="m-desc">O que o anúncio mostra e diz</label><textarea id="m-desc"></textarea>
         <div class="acts"><button class="btn pri" type="submit">Adicionar</button><span class="small" id="mst"></span></div>
        </form></details>
@@ -370,7 +407,7 @@ function render(){
   const L = doProd.filter(a => a.plat === plat).map(a => ({ ...a, n: nota(a) })).sort((x, y) => y.n - x.n);
   if (sel && !L.some(a => a.id === sel)) sel = null;
   if (!sel && L.length) sel = L[0].id;
-  $('lista').innerHTML = !prod ? '' : L.length ? L.map(a => `<article class="ad" data-id="${esc(a.id)}" aria-current="${a.id === sel}"><div class="n ${a.n >= 70 ? 'top' : ''}">${a.n}</div><div><b>${esc(a.marca)}</b>${a.formula ? ' <span class="mute small">· fórmula pronta</span>' : ''}<div class="d">${esc(a.descricao)}</div><div class="mute small">${P[a.plat].sinais(a).map(s => esc(s[0])).join(' · ')}</div></div></article>`).join('')
+  $('lista').innerHTML = !prod ? '' : L.length ? L.map(a => `<article class="ad" data-id="${esc(a.id)}" aria-current="${a.id === sel}"><div class="n ${a.n >= 70 ? 'top' : ''}">${a.n}</div><div><b>${esc(nome(a))}</b>${a.formula ? ' <span class="mute small">· fórmula pronta</span>' : ''}${faltando(a).length ? ` <span class="falta">falta ${esc(faltando(a).join(', '))}</span>` : ''}<div class="d">${esc(a.descricao)}</div><div class="mute small">${P[a.plat].sinais(a).map(s => esc(s[0])).join(' · ')}</div></div></article>`).join('')
     : `<p class="mute">Nenhum anúncio de "${esc(prod)}" em ${esc(cfg.nome)} ainda. Envie prints acima.</p>`;
   detalhe();
 }
@@ -382,13 +419,20 @@ function detalhe(){
   const cfg = P[a.plat], [tc, tt] = cfg.tipo, f = a.formula, n = nota(a);
   el.innerHTML = `
    <div class="mute small">${esc(cfg.nome)} · "${esc(a.produto)}"</div>
-   <h3 style="margin-top:4px;font-size:28px">${esc(a.marca)}</h3>
+   <h3 style="margin-top:4px;font-size:28px">${esc(nome(a))}</h3>
+   ${a.titulo && a.titulo !== nome(a) ? `<div class="small">${esc(a.titulo)}</div>` : ''}${a.vendedor && a.vendedor !== nome(a) ? `<div class="small mute">Vendedor: ${esc(a.vendedor)}</div>` : ''}
    <div class="acts" style="margin-top:6px"><span class="tipo ${tc}">${tt}</span><span class="small mute">nota ${n} de 100 nesta plataforma</span></div>
    <p style="margin:12px 0 0">${esc(a.descricao)}</p>
    ${/^https?:\/\//.test(a.link || '') ? `<p class="small" style="margin:8px 0 0"><a href="${esc(a.link)}" target="_blank" rel="noopener">Abrir anúncio</a>${a.lido ? ` <span class="mute">· dados lidos por: ${esc(a.lido)}</span>` : ''}</p>` : ''}
    ${Array.isArray(a.fontes) && a.fontes.length ? `<div class="src">Fontes da busca: ${a.fontes.filter(f => /^https:\/\//.test(f)).map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}. Confira antes de usar os números.</div>` : ''}
    <h3>Por que se destaca</h3>
    <ul class="porque">${cfg.sinais(a).map(([t, , s]) => `<li class="${s ? 'sim' : ''}">${esc(t)}</li>`).join('')}</ul>
+   ${faltando(a).length ? `<p class="aviso">Falta ${esc(faltando(a).join(', '))}: sem isso a nota fica baixa. Preencha abaixo ou mande o print da página do anúncio.</p>` : ''}
+   <details class="mais"${faltando(a).length ? ' open' : ''}><summary>Atualizar dados</summary>
+    <form id="upd"><div class="g2">${cfg.campos.map(([k, l, t]) => `<div><label for="u-${k}">${esc(l)}</label>${t === 'sn' ? `<select id="u-${k}"><option value="">Não sei</option><option value="1"${a[k] === true ? ' selected' : ''}>Sim</option><option value="0"${a[k] === false ? ' selected' : ''}>Não</option></select>` : `<input id="u-${k}" type="${t === 'date' ? 'date' : t === 'number' ? 'number' : 'text'}" value="${esc(tem(a[k]) ? a[k] : '')}"${t === 'number' ? ' min="0" step="any" inputmode="decimal"' : ''}>`}</div>`).join('')}</div>
+     <div class="acts"><button class="btn" type="submit">Salvar dados de hoje</button><span class="small" id="ust"></span></div></form>
+    ${Array.isArray(a.historico) && a.historico.length > 1 ? `<p class="small mute" style="margin:8px 0 0">Histórico: ${a.historico.map(h => `${h.data.slice(8, 10)}/${h.data.slice(5, 7)} ${RASTRO.filter(k => tem(h[k])).map(k => num(h[k]).toLocaleString('pt-BR') + ' ' + k).join(', ')}`).map(esc).join(' · ')}</p>` : ''}
+   </details>
    <h3>Fórmula</h3>
    ${f ? `<dl class="fi"><dt>Tipo</dt><dd>${esc(f.tipo)}. ${esc(TIPOS[f.tipo - 1] || '')}</dd><dt>Gancho</dt><dd>${esc(f.gancho)}</dd><dt>Estrutura</dt><dd>${esc(f.estrutura)}</dd><dt>Oferta</dt><dd>${esc(f.oferta)}</dd><dt>Prova</dt><dd>${esc(f.prova)}</dd><dt>Por quê</dt><dd>${esc(f.porque)}</dd></dl>` : '<p class="mute small" style="margin:0">A IA descreve a fórmula de forma genérica, sem copiar texto, imagem ou marca.</p>'}
    <div class="acts">
@@ -398,6 +442,18 @@ function detalhe(){
    <div id="envok"></div>
    <div class="acts" style="margin-top:22px;border-top:1px solid var(--line);padding-top:12px"><button class="btn" id="del" style="min-height:40px">Remover</button></div>`;
 }
+$('det').addEventListener('submit', async e => {
+  if (e.target.id !== 'upd') return; e.preventDefault();
+  const a = ACH.find(x => x.id === sel); if (!a) return;
+  const x = { marca: a.marca, titulo: a.titulo, vendedor: a.vendedor, descricao: a.descricao };
+  for (const [k] of P[a.plat].campos) x[k] = $('u-' + k).value;
+  const m = montar(x, a.plat, a.produto), novo = {};
+  for (const [k] of P[a.plat].campos) if (tem(m[k]) && m[k] !== a[k]) novo[k] = m[k];
+  const st = $('ust');
+  if (!Object.keys(novo).length) { st.className = 'small mute'; st.textContent = 'Nada mudou.'; return; }
+  if (RASTRO.some(k => k in novo)) novo.historico = comHistorico(a, novo);
+  try { await atualizar(a.id, novo); } catch { st.className = 'small err'; st.textContent = 'Não deu para salvar.'; }
+});
 $('det').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const a = ACH.find(x => x.id === sel); if (!a) return;
@@ -405,7 +461,7 @@ $('det').addEventListener('click', async e => {
     const st = $('fst'); if (!sample) { st.className = 'small err'; st.textContent = semIA; return; }
     b.disabled = true; st.className = 'small mute'; st.textContent = 'Lendo a fórmula…';
     try {
-      const r = await sample(`Analise este anúncio de ${P[a.plat].nome} do produto "${a.produto}", da marca ${a.marca}. Sinais: ${P[a.plat].sinais(a).map(s => s[0]).join('; ')}.
+      const r = await sample(`Analise este anúncio de ${P[a.plat].nome} do produto "${a.produto}", de ${nome(a)}${a.titulo ? ` (título: ${a.titulo})` : ''}. Sinais: ${P[a.plat].sinais(a).map(s => s[0]).join('; ')}.
 Anúncio: ${a.descricao}
 Classifique num destes tipos: ${TIPOS.map((t, i) => (i + 1) + '. ' + t).join('; ')}.
 Descreva a fórmula de forma genérica, sem copiar frases, slogans ou a marca, para que outra marca possa usar a mesma estrutura.
@@ -419,7 +475,7 @@ Responda só JSON: {"tipo":1-8,"gancho":"como prende nos primeiros segundos","es
     const t = ['Fórmula vinda da Análise por plataforma (bot 3)', `Produto: ${a.produto} · Plataforma: ${P[a.plat].nome} · Dado: ${tt} · Nota: ${nota(a)}/100`,
       `Por que se destaca: ${P[a.plat].sinais(a).filter(s => s[2]).map(s => s[0]).join('; ') || 'sinais fracos'}`,
       `Tipo: ${f.tipo}. ${TIPOS[f.tipo - 1] || ''}`, `Gancho: ${f.gancho}`, `Estrutura: ${f.estrutura}`, `Oferta: ${f.oferta}`, `Prova: ${f.prova}`, `Por que funciona: ${f.porque}`,
-      `Use só a estrutura. Não copie texto, imagem, pessoas nem a marca ${a.marca}.`].join('\n');
+      `Use só a estrutura. Não copie texto, imagem, pessoas nem a marca ${nome(a)}.`].join('\n');
     try { await navigator.clipboard.writeText(t); $('envok').innerHTML = `<p class="small" style="margin:10px 0 0">Fórmula copiada. <a href="${CRIADOR}" target="_blank" rel="noopener">Abra o Criador de anúncios</a> e cole lá.</p>`; }
     catch { $('envok').innerHTML = `<p class="small" style="margin:10px 0 0">Não deu para copiar sozinho. Selecione o texto abaixo e copie:</p><textarea readonly style="min-height:160px">${esc(t)}</textarea><p class="small"><a href="${CRIADOR}" target="_blank" rel="noopener">Abrir o Criador de anúncios</a></p>`; }
   }
@@ -434,7 +490,7 @@ $('cgo').addEventListener('click', async () => {
   if (!sample) { st.className = 'small err'; st.textContent = semIA; return; }
   b.disabled = true; st.className = 'small mute'; st.textContent = 'Comparando…';
   try {
-    const lista = T.map((a, i) => `${i + 1}. ${a.marca} · nota ${a.n} · ${P[a.plat].sinais(a).map(s => s[0]).join('; ')}. ${a.descricao}`).join('\n');
+    const lista = T.map((a, i) => `${i + 1}. ${nome(a)} · nota ${a.n} · ${P[a.plat].sinais(a).map(s => s[0]).join('; ')}. ${a.descricao}`).join('\n');
     const r = await sample(`Estes são os anúncios que mais se destacam em ${P[plat].nome} para o produto "${prod}" (dado do tipo ${P[plat].tipo[1]}):\n${lista}\n\nCompare-os em linguagem simples, para um time de marketing. Responda só JSON: {"padroes":["3 a 5 padrões que se repetem, 1 frase cada, dizendo quantos anúncios seguem"],"espaco_livre":"1 frase: o que nenhum desses anúncios faz"}`, { modelTier: 'default', cache: false });
     const j = parseJSON(r.text);
     $('cout').innerHTML = `<ul>${(Array.isArray(j.padroes) ? j.padroes : []).map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="small" style="margin:6px 0 0"><b>Espaço livre:</b> ${esc(j.espaco_livre)}</p>`;
@@ -443,7 +499,7 @@ $('cgo').addEventListener('click', async () => {
   finally { b.disabled = false; }
 });
 
-addEventListener('claude:export', e => e.detail.setRows('#lista', ACH.map(a => ({ Produto: a.produto, Plataforma: P[a.plat].nome, Dado: P[a.plat].tipo[1], Marca: a.marca, Nota: nota(a), Anúncio: a.descricao, 'Por que se destaca': P[a.plat].sinais(a).map(s => s[0]).join('; ') }))));
+addEventListener('claude:export', e => e.detail.setRows('#lista', ACH.map(a => ({ Produto: a.produto, Plataforma: P[a.plat].nome, Dado: P[a.plat].tipo[1], Marca: nome(a), Título: a.titulo || '', Nota: nota(a), Anúncio: a.descricao, 'Por que se destaca': P[a.plat].sinais(a).map(s => s[0]).join('; ') }))));
 
 render();
 if (!window.claude?.use) $('dbst').textContent = 'Modo de teste: abra no claude.ai para salvar e usar a IA.';
